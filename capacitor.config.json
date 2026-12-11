@@ -1,0 +1,9 @@
+{
+  "appId": "me.jamesblair.healthtracker",
+  "appName": "Health Check-In",
+  "webDir": "www",
+  "android": { "backgroundColor": "#fafaf8" },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_checkin" }
+  }
+}
