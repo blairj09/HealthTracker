@@ -154,11 +154,17 @@ function plannedTimes(today = startOfDay(Date.now())) {
   const [fh, fm] = s.from.split(':').map(Number), [th, tm] = s.to.split(':').map(Number);
   const a = today + (fh * 60 + fm) * 6e4, b = today + (th * 60 + tm) * 6e4;
   if (b <= a) return [];
-  // Deterministic per-day jitter so times are stable across reloads. One slot per equal segment.
+  // Seeded by the date so a day's times stay stable across re-plans, but every day differs.
+  // Times are uniformly random inside the window, kept at least `gap` apart (retry, then fall back to even spacing).
   let seed = [...dayKey(today)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
   const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
-  const seg = (b - a) / s.perDay;
-  return Array.from({ length: s.perDay }, (_, i) => Math.round(a + seg * (i + 0.15 + rnd() * 0.7)));
+  const n = s.perDay, gap = Math.min(45 * 6e4, (b - a) / (n * 2));
+  for (let tries = 0; tries < 200; tries++) {
+    const ts = Array.from({ length: n }, () => Math.round(a + rnd() * (b - a))).sort((x, y) => x - y);
+    if (ts.every((t, i) => i === 0 || t - ts[i - 1] >= gap)) return ts;
+  }
+  const seg = (b - a) / n;
+  return Array.from({ length: n }, (_, i) => Math.round(a + seg * (i + 0.5)));
 }
 async function notify() {
   const reg = await navigator.serviceWorker?.ready;
