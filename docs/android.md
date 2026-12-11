@@ -5,7 +5,7 @@ The Android app is the same web app wrapped by [Capacitor](https://capacitorjs.c
 | Feature | How |
 | --- | --- |
 | Pixel Watch heart rate + temperature | Health Connect via `@capgo/capacitor-health` (read-only; only `READ_HEART_RATE` and `READ_BODY_TEMPERATURE` are requested) |
-| Reminders that fire with the app closed | `@capacitor/local-notifications`, planned 3 days ahead and re-planned on each open/save |
+| Reminders that fire with the app closed | `@capacitor/local-notifications`, planned 7 days ahead and re-planned on each open/save |
 | Share / export CSV | `@capacitor/filesystem` + `@capacitor/share` |
 
 `native.js` is the only web file that knows about Android; in a normal browser it does nothing, so the PWA keeps working.

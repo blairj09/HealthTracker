@@ -176,10 +176,10 @@ function scheduleReminders() {
   });
 }
 
-// Android app: real scheduled notifications for the next 3 days (re-planned on every open and save).
+// Android app: real scheduled notifications for the next 7 days (re-planned on every open and save).
 function scheduleNativeReminders() {
   const day = 864e5, today = startOfDay(Date.now()), now = Date.now();
-  const times = state.settings.remind ? [0, 1, 2].flatMap(i => plannedTimes(today + i * day)).filter(t => t > now + 6e4) : [];
+  const times = state.settings.remind ? [0, 1, 2, 3, 4, 5, 6].flatMap(i => plannedTimes(today + i * day)).filter(t => t > now + 6e4) : [];
   return Native.scheduleReminders(times).catch(() => {});
 }
 
