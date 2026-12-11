@@ -27,10 +27,13 @@ One-time setup (needs a Google account, ~5 min):
 ## Mockups
 Screenshots of the real app with sample data are in [`mockups/`](mockups/).
 
+## Android app
+A native Android build (Health Connect watch data, reliable reminders) lives in `android/`; see [`docs/android.md`](docs/android.md).
+
 ## Known limits / next steps
 - **Reminders in a PWA are best-effort.** Android Chrome cannot reliably fire local notifications while the app is closed. They fire while the app is open or recently active. Reliable background reminders need either web push from a small server, or a native app.
 - **Pixel Watch heart rate and temperature** are exposed to apps through Android **Health Connect**, which web apps cannot read. Doing this needs a small native Android wrapper (e.g. Kotlin or Capacitor with a Health Connect plugin) that syncs readings into the same data. Planned as a later step.
 - Fever threshold alert is simple (3+ consecutive fever days). Not medical advice; the care team decides when to pause medication.
 
 ## Tests
-`node --test` runs the stats helpers.
+`npm test` (or `node --test`) runs the stats and native-bridge helpers.
