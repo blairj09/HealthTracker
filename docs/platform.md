@@ -14,6 +14,9 @@ Lives in `platform/` (app) and `supabase/` (database). Dad's original app at the
 ## Database (Supabase / Postgres), tested
 `supabase/migrations/20261215000000_platform_init.sql` defines tables, row-level security and six `security definer` functions. `supabase/tests/rls_test.sql` checks, on a scratch Postgres: clinicians cannot read `responses` directly; they read through `clinician_patient_data()`, which honors the patient's note/device/private choices, refuses paused or unrelated links and writes the access log; a patient cannot be re-linked with a used code; clinicians cannot change a patient's sharing. Runs in CI.
 
+## Branding
+HowNow Care identity (logo E1, pine house with a check) and design system from the branding thread are applied: Atkinson Hyperlegible Next (bundled, OFL), 20px body, nothing under 18px, 56px+ targets, 64px primary buttons, select-then-Next questions with a Skip on every one, forgiving number entry ("986" becomes 98.6, "is that right?" instead of blocking), undo instead of confirm dialogs, and an in-app text size setting. Dark mode was removed because the design system defines only the light palette.
+
 ## Not built yet
 - **The app does not talk to Supabase yet.** The next PR adds a Supabase store with the same interface as `core/store.js` (sign-in by email link, offline queue, sync), then deploys the schema to a project.
 - Clinician sign-in with MFA, email/QR invites, real watch/Health Connect values (needs the native Android shell), push reminders.

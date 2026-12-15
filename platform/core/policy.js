@@ -74,6 +74,19 @@
     return seen.size / days;
   }
 
-  const api = { DAY, startOfDay, dayKey, target, progress, num, isFlagged, flagsFor, visibleToClinician, describeSharing, points, streak, adherence };
+  // Forgiving number entry: ignore spaces and commas, and read "986" as 98.6 when the question has decimals.
+  function parseNumber(q, raw) {
+    const t = String(raw ?? '').replace(/[\s,]/g, '');
+    if (t === '') return { empty: true };
+    if (!/^\d*\.?\d+$/.test(t)) return { bad: true };
+    let v = parseFloat(t);
+    const dec = q.step && q.step < 1 ? String(q.step).split('.')[1].length : 0;
+    if (dec && !t.includes('.') && t.length > dec && q.max != null && v > q.max) v = v / 10 ** dec;
+    v = Math.round(v * 10 ** dec) / 10 ** dec;
+    const lo = q.normal?.[0] ?? q.min, hi = q.normal?.[1] ?? q.max;
+    return { v, unusual: lo != null && v < lo ? 'low' : hi != null && v > hi ? 'high' : null };
+  }
+
+  const api = { parseNumber, DAY, startOfDay, dayKey, target, progress, num, isFlagged, flagsFor, visibleToClinician, describeSharing, points, streak, adherence };
   if (typeof module !== 'undefined') module.exports = api; else root.Policy = api;
 })(typeof window !== 'undefined' ? window : globalThis);

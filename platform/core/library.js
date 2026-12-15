@@ -9,7 +9,7 @@
       { id: 'fatigue', short: 'Tiredness', type: 'scale5', prompt: 'How tired do you feel right now?', emoji: true, labels: ['Not at all', 'A little', 'Some', 'Very', 'Wiped out'], alertAt: 5 },
       scale10('pain', 'How much pain do you have?', { alertAt: 7 }),
       { id: 'fever', short: 'Fever', type: 'yesno', prompt: 'Do you have a fever?', alertAt: true },
-      { id: 'temp', short: 'Temperature', type: 'number', prompt: 'Temperature', unit: '°F', min: 90, max: 110, step: 0.1, optional: true, source: 'device', showIf: { id: 'fever', eq: true } },
+      { id: 'temp', short: 'Temperature', type: 'number', prompt: 'Temperature', unit: '°F', min: 90, max: 110, step: 0.1, def: 98.6, normal: [95, 102], optional: true, source: 'device', showIf: { id: 'fever', eq: true } },
     ] },
     { key: 'oncology', title: 'Symptoms while on treatment', blurb: 'Common treatment side effects on a 0 to 10 scale, in the style of ESAS.', cadence: { perDay: 1 }, questions: [
       scale10('tired', 'How tired are you today?', { alertAt: 8 }), scale10('nausea', 'How nauseous do you feel?', { alertAt: 7 }), scale10('pain', 'How much pain do you have?', { alertAt: 7 }),
@@ -23,8 +23,8 @@
       { id: 'phq2', short: 'Feeling down', type: 'choice', prompt: 'Over the last 2 weeks, how often have you felt down, depressed, or hopeless?', options: ['Not at all', 'Several days', 'More than half the days', 'Nearly every day'].map((l, i) => ({ v: i, label: l })), alertAt: 3 },
     ] },
     { key: 'vitals', title: 'Vitals from my watch', blurb: 'Resting heart rate and temperature, filled in from the device.', cadence: { perDay: 1 }, questions: [
-      { id: 'hr', short: 'Heart rate', type: 'number', prompt: 'Resting heart rate', unit: 'bpm', min: 30, max: 220, source: 'device', optional: true, alertAt: 120 },
-      { id: 'temp', short: 'Temperature', type: 'number', prompt: 'Temperature', unit: '°F', min: 90, max: 110, step: 0.1, source: 'device', optional: true, alertAt: 100.4 },
+      { id: 'hr', short: 'Heart rate', type: 'number', prompt: 'Resting heart rate', unit: 'bpm', min: 30, max: 220, def: 70, normal: [40, 130], source: 'device', optional: true, alertAt: 120 },
+      { id: 'temp', short: 'Temperature', type: 'number', prompt: 'Temperature', unit: '°F', min: 90, max: 110, step: 0.1, def: 98.6, normal: [95, 102], source: 'device', optional: true, alertAt: 100.4 },
     ] },
   ];
   const api = { LIBRARY, faces };

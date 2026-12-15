@@ -34,3 +34,14 @@ test('streak and adherence', () => {
 test('choice answers convert to their index', () => {
   assert.equal(P.num({ type: 'choice', options: [{ v: 'on' }, { v: 'break' }] }, 'break'), 1);
 });
+test('forgiving number entry', () => {
+  const temp = { type: 'number', min: 90, max: 110, step: 0.1, normal: [95, 102] };
+  assert.equal(P.parseNumber(temp, '986').v, 98.6);
+  assert.equal(P.parseNumber(temp, ' 101,2 ').v, 101.2);
+  assert.equal(P.parseNumber(temp, '98.6').unusual, null);
+  assert.equal(P.parseNumber(temp, '104.5').unusual, 'high');
+  assert.equal(P.parseNumber(temp, '1045').v, 104.5);
+  assert.ok(P.parseNumber(temp, 'abc').bad);
+  assert.ok(P.parseNumber(temp, '').empty);
+  assert.equal(P.parseNumber({ type: 'number', min: 30, max: 220 }, '72').v, 72);
+});
