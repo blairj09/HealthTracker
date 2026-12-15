@@ -30,7 +30,7 @@ const sw = (k, on, label, sub = '') => `<button class="switch" data-k="${k}" rol
 function viewWelcome() {
   tabs.classList.add('hidden');
   root.innerHTML = `<div class="screen" style="display:flex;flex-direction:column;min-height:100dvh;justify-content:center;padding-bottom:var(--s6)">
-    <img class="brandmark" src="icons/hownow-mark.svg" alt="HowNow Care">
+    <img class="lockup big" src="icons/hownow-care-lockup.svg" alt="HowNow Care">
     <h1>How are you, now?</h1>
     <p class="sub">HowNow Care is a calm way to check in each day, see how you are doing over time, and share a clear summary with your doctor. Your answers stay on this phone.</p>
     <label class="f" for="nm" style="margin-top:0">What should we call you? <span class="hint">(optional)</span></label><input id="nm" type="text" autocomplete="given-name" enterkeyhint="go">
@@ -51,7 +51,7 @@ function viewToday() {
       ${pr.due ? '<span class="btn sm">Start</span>' : `<span class="done-dot">${svg(ic.tick)}</span>`}</button>`;
   }).join('');
   const lastLine = last && (() => { const v = S.ver(last.version_id); return v.questions.filter(q => q.type !== 'text' && last.answers[q.id] != null).slice(0, 3).map(q => `${R.label(q)}: ${R.fmtAnswer(q, last.answers[q.id])}`).join('. '); })();
-  root.innerHTML = `<div class="screen"><div class="top"><div class="wordmark">${MARK}HowNow Care</div><button class="icon-btn" id="gear" aria-label="Settings">${svg(ic.gear)}</button></div>
+  root.innerHTML = `<div class="screen"><div class="top"><img class="lockup" src="icons/hownow-care-lockup.svg" alt="HowNow Care"><button class="icon-btn" id="gear" aria-label="Settings">${svg(ic.gear)}</button></div>
     <h1>${greet}${name ? ', ' + esc(name) : ''}</h1><p class="sub">How are you, now?</p>
     <div class="list">${rows}</div>
     ${last ? `<h2>Your last check-in</h2><p class="hint" style="margin-bottom:var(--s2)">${dayLabel(last.ts)}, ${clock(last.ts)}</p><p>${esc(lastLine)}.</p>` : ''}

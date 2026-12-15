@@ -187,3 +187,4 @@ table.t tr.go{cursor:pointer}table.t tr.go:hover td{background:var(--sand)}
 @media print{html{font-size:100%}body{background:#fff}#tabs,#toast,.noprint,.pro-bar{display:none!important}.screen{padding:0;max-width:none}.report{border:0;padding:0}}
 .nums .opt .lbl{flex:none;text-align:center}
 .seg.four{display:grid;grid-template-columns:1fr 1fr}
+.lockup{height:44px;width:auto;display:block;margin-left:-8px}.lockup.big{height:auto;width:min(280px,80%);margin:0 0 var(--s6) -10px}.report .lockup{height:44px;margin:0 0 var(--s2) -8px}

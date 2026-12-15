@@ -38,7 +38,7 @@
   function html(data, { name, now = Date.now(), title = 'Health summary' }) {
     const { blocks, notes, count, from, days } = data;
     if (!count) return `<div class="report"><h3>${esc(title)}</h3><div class="meta">No check-ins in the last ${days} days.</div></div>`;
-    return `<div class="report"><div class="brandline"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 31L32 10l23 21v21a5 5 0 0 1-5 5H14a5 5 0 0 1-5-5Z" fill="#1E5A4A" stroke="#1E5A4A" stroke-width="4" stroke-linejoin="round"/><path d="M21 38l8 8 15-17" fill="none" stroke="#FBF6EE" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>HowNow Care</div><h3>${esc(title)}${name ? ' · ' + esc(name) : ''}</h3>
+    return `<div class="report"><img class="lockup" src="icons/hownow-care-lockup.svg" alt="HowNow Care"><h3>${esc(title)}${name ? ' · ' + esc(name) : ''}</h3>
       <div class="meta">${fdate(from)} – ${fdate(now)} · ${count} check-in${count === 1 ? '' : 's'}, recorded by the patient</div>
       ${blocks.map(b => `<h4 style="margin:14px 0 0">${esc(b.set.title)}</h4>${b.qs.map(x => `<div class="qb"><b>${esc(x.q.prompt)}</b>
         <div class="nums2"><span>Average ${x.avg}</span><span>Range ${x.min}–${x.max}</span><span>Latest ${esc(fmtAnswer(x.q, x.latest))}</span>${x.flagged ? `<span style="color:#9C2B2B;font-weight:700">Above alert level ${x.flagged} time${x.flagged === 1 ? '' : 's'}</span>` : ''}</div>${chartFor(x, days, now)}</div>`).join('')}`).join('')}
