@@ -200,7 +200,7 @@ function viewSettings() {
     <label class="f">Times per day</label><select id="per">${[1, 2, 3, 4, 5].map(n => `<option ${n === st.perDay ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <div class="row2"><div><label class="f">From</label><input id="from" type="time" value="${st.from}"></div><div><label class="f">Until</label><input id="to" type="time" value="${st.to}"></div></div></div>
     <h2>Your data</h2><p class="hint">Stored only on this device. Export it any time from the Doctor tab.</p><button class="btn line warn" id="wipe">Delete all my data</button>
-    <p class="hint" style="margin-top:22px;text-align:center">Working title "Tend" · v0.1 preview</p></div>`;
+    <p class="hint" style="margin-top:22px;text-align:center">HowNow Care · v0.1 preview</p></div>`;
   $('#back').onclick = () => go('#/today'); $('#nm').onchange = e => S.setProfile({ name: e.target.value.trim() });
   $('#rem').onclick = async () => { if (!st.remind && 'Notification' in window && Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') return toast('Notifications are blocked in your browser'); S.setSettings({ remind: !st.remind }); schedule(); viewSettings(); };
   $('#per').onchange = e => { S.setSettings({ perDay: +e.target.value }); schedule(); }; $('#from').onchange = e => { S.setSettings({ from: e.target.value }); schedule(); }; $('#to').onchange = e => { S.setSettings({ to: e.target.value }); schedule(); };

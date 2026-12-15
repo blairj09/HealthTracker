@@ -27,4 +27,4 @@ Lives in `platform/` (app) and `supabase/` (database). Dad's original app at the
 ## Safety and scope notes
 - Alerts are thresholds the clinician sets, shown in a list. The app does not diagnose or advise treatment. Keep it that way to stay clear of medical-device rules.
 - The built-in question templates use plain wording. PHQ-2 is free to use; ESAS and PRO-CTCAE have their own terms, so the "ESAS-style" template is labeled as such and a clinician should confirm what they adopt.
-- "Tend" is a working title and has not been checked for trademark conflicts.
+- The product name is **HowNow Care** (domain: hownow.care, to be registered by James). The name has not been checked for trademark conflicts.
