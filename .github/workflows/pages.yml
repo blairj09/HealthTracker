@@ -18,8 +18,21 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node --test
+  db:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Row-level security tests
+        run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rls_test.sql
+        env: { PGHOST: localhost, PGUSER: postgres, PGPASSWORD: postgres, PGDATABASE: postgres }
   deploy:
-    needs: test
+    needs: [test, db]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -31,6 +44,7 @@ jobs:
           mkdir _site
           cp index.html styles.css db.js stats.js charts.js gsync.js config.js app.js sw.js manifest.webmanifest _site/
           cp -r icons _site/
+          cp -r platform _site/platform && rm -rf _site/platform/test
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: _site }
