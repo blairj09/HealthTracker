@@ -1,6 +1,6 @@
 # Practice email signup: copy (draft, not yet wired up)
 
-Provider undecided. Whatever is used must be listed in `site/privacy.html` ("Practice email list") and `site/health-data.html`.
+Update: the launch thread chose a plain mailto link (no provider) for now; this copy applies if a real form is added later. Provider undecided. Whatever is used must be listed in `site/privacy.html` ("Practice email list") and `site/health-data.html`.
 Collect only an email and, optionally, a practice name. Do not ask for anything about patients.
 
 **Heading:** Bring HowNow Care to your practice
