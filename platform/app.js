@@ -55,10 +55,11 @@ function viewToday() {
     <h1>${greet}${name ? ', ' + esc(name) : ''}</h1><p class="sub">How are you, now?</p>
     <div class="list">${rows}</div>
     ${last ? `<h2>Your last check-in</h2><p class="hint" style="margin-bottom:var(--s2)">${dayLabel(last.ts)}, ${clock(last.ts)}</p><p>${esc(lastLine)}.</p>` : ''}
+    ${S.needsBackup() ? `<button class="callout" id="tobk">${svg(ic.warn, 'chev')}<div style="flex:1"><b>Save a backup of your history</b><span>It only lives on this phone. It takes a few seconds.</span></div>${svg(ic.chev, 'chev')}</button>` : ''}
     <h2>Your doctor</h2>
     <button class="callout" id="tosh">${svg(ic.doctor, 'chev')}<div style="flex:1"><b>${rs.length >= 3 ? 'Send your doctor a summary' : 'Share with your doctor'}</b><span>${rs.length >= 3 ? 'One page with your last few weeks' : 'After a few check-ins you can send a one-page summary'}</span></div>${svg(ic.chev, 'chev')}</button></div>`;
   root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => startFlow(b.dataset.go));
-  $('#gear').onclick = () => go('#/settings'); $('#tosh').onclick = () => go('#/doctor');
+  $('#gear').onclick = () => go('#/settings'); $('#tosh').onclick = () => go('#/doctor'); $('#tobk')?.addEventListener('click', () => go('#/settings'));
 }
 
 // ---------------- check-in flow: one question per screen; tap an answer, then Next ----------------
@@ -238,13 +239,25 @@ function viewSettings() {
     <h2>Reminders</h2><div class="card">${sw('rem', st.remind, 'Check-in reminders', 'Spread through the day')}
     <label class="f">Times per day</label><select id="per">${[1, 2, 3, 4, 5].map(n => `<option ${n === st.perDay ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <div class="row2"><div><label class="f" for="from">From</label><input id="from" type="time" value="${st.from}"></div><div><label class="f" for="to">Until</label><input id="to" type="time" value="${st.to}"></div></div></div>
-    <h2>Your data</h2><p class="hint">Kept only on this phone. You can send a summary from the Doctor tab.</p>
-    <div id="wipebox"><button class="btn danger" id="wipe">Delete all my data</button></div>
+    <h2>Your data</h2><p class="hint">Kept only on this phone. If you clear your browser data or lose the phone, it is gone, so save a backup now and then. You can send a summary to your doctor from the Doctor tab.</p>
+    <p class="hint">${st.lastBackup ? 'Last backup: ' + new Date(st.lastBackup).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' }) + '.' : 'You have not saved a backup yet.'}</p>
+    <div class="stack"><button class="btn secondary" id="bk">Save a backup file</button><button class="btn secondary" id="rs">Restore from a backup</button></div><input id="rsf" type="file" accept="application/json,.json" hidden>
+    <div id="wipebox" style="margin-top:var(--s4)"><button class="btn danger" id="wipe">Delete all my data</button></div>
     <p class="hint" style="margin-top:var(--s6)">HowNow Care · version 0.1 preview</p></div>`;
   $('#back').onclick = () => go('#/today'); $('#nm').onchange = e => S.setProfile({ name: e.target.value.trim() });
   root.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { S.setSettings({ size: b.dataset.size }); applySize(); viewSettings(); });
   $('[data-k=rem]').onclick = async () => { if (!st.remind && 'Notification' in window && Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') return toast('Notifications are turned off in your browser settings.'); S.setSettings({ remind: !st.remind }); schedule(); viewSettings(); };
   $('#per').onchange = e => { S.setSettings({ perDay: +e.target.value }); schedule(); }; $('#from').onchange = e => { S.setSettings({ from: e.target.value }); schedule(); }; $('#to').onchange = e => { S.setSettings({ to: e.target.value }); schedule(); };
+  $('#bk').onclick = async () => {
+    const file = new File([JSON.stringify(S.exportBackup())], `hownow-backup-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
+    try { if (navigator.canShare?.({ files: [file] })) await navigator.share({ title: 'HowNow backup', files: [file] }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3e4); } } catch { return; }
+    S.markBackedUp(); viewSettings(); toast('Backup saved. Keep the file somewhere safe, like your email or Google Drive.');
+  };
+  $('#rs').onclick = () => $('#rsf').click();
+  $('#rsf').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const n = S.importBackup(JSON.parse(await f.text())); applySize(); go('#/today'); toast(`Restored ${n} check-in${n === 1 ? '' : 's'}.`); } catch (err) { toast(err instanceof SyntaxError ? 'That file is not a HowNow backup.' : err.message); }
+  };
   // Irreversible step: the safe choice is the big filled button, the risky one is outlined.
   $('#wipe').onclick = () => { $('#wipebox').innerHTML = `<div class="card"><b>Delete everything?</b><p style="margin:var(--s2) 0 var(--s4)">Every check-in will be removed, and you will be disconnected from your care team. This cannot be undone.</p><div class="stack"><button class="btn" id="keep">Keep my history</button><button class="btn danger" id="del">Delete all my history</button></div></div>`; $('#keep').onclick = viewSettings; $('#del').onclick = () => { S.reset(); applySize(); go('#/today'); }; };
 }
@@ -272,4 +285,5 @@ function route() {
 }
 addEventListener('hashchange', route);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+navigator.storage?.persist?.().catch(() => {});
 route(); schedule();

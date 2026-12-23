@@ -53,6 +53,16 @@
     },
     save() { try { storage?.setItem(KEY, JSON.stringify(db)); } catch {} },
     reset() { storage?.removeItem(KEY); S.init(); },
+    // Whole-device backup as a plain object, and the checked restore of one. Restore replaces everything.
+    exportBackup() { return { app: 'hownow-care', exported_at: Date.now(), data: structuredClone(db) }; },
+    importBackup(b) {
+      const d = b && b.app === 'hownow-care' ? b.data : null;
+      if (!d || d.v !== 1 || !['sets', 'versions', 'responses', 'links', 'invites', 'log'].every(k => Array.isArray(d[k])) || !d.profile || !d.settings) throw new Error('That file is not a HowNow backup.');
+      db = structuredClone(d); S.save(); return db.responses.length;
+    },
+    markBackedUp(ts = Date.now()) { db.settings.lastBackup = ts; S.save(); },
+    // True when there is history worth protecting and no backup in the last 14 days.
+    needsBackup(now = Date.now()) { return db.responses.length >= 3 && now - (db.settings.lastBackup || 0) > 14 * DAY; },
     get profile() { return db.profile; }, get settings() { return db.settings; }, get practice() { return db.practice; },
     get links() { return db.links; }, get log() { return db.log; },
     ver: id => db.versions.find(v => v.id === id),
