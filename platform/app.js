@@ -35,7 +35,7 @@ function viewWelcome() {
     <p class="sub">HowNow Care is a calm way to check in each day, see how you are doing over time, and share a clear summary with your doctor. Your answers stay on this phone.</p>
     <label class="f" for="nm" style="margin-top:0">What should we call you? <span class="hint">(optional)</span></label><input id="nm" type="text" autocomplete="given-name" enterkeyhint="go">
     <div style="height:var(--s5)"></div><button class="btn" id="go">Start my first check-in</button>
-    <p class="hint" style="margin-top:var(--s5)">HowNow Care tracks and shares. It does not give medical advice. In an emergency, call your local emergency number.</p></div>`;
+    <p class="hint" style="margin-top:var(--s5)">HowNow Care tracks and shares. It does not give medical advice, and nobody sees your answers as you enter them. If you feel unwell, call your care team. In an emergency, call 911 or your local emergency number. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p></div>`;
   const start = () => { S.setProfile({ name: $('#nm').value.trim(), onboarded: true }); startFlow(S.mySets()[0].id); };
   $('#go').onclick = start; $('#nm').onkeydown = e => e.key === 'Enter' && start();
 }
@@ -238,7 +238,7 @@ function viewSettings() {
     <h2>Reminders</h2><div class="card">${sw('rem', st.remind, 'Check-in reminders', 'Spread through the day')}
     <label class="f">Times per day</label><select id="per">${[1, 2, 3, 4, 5].map(n => `<option ${n === st.perDay ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <div class="row2"><div><label class="f" for="from">From</label><input id="from" type="time" value="${st.from}"></div><div><label class="f" for="to">Until</label><input id="to" type="time" value="${st.to}"></div></div></div>
-    <h2>Your data</h2><p class="hint">Kept only on this phone. You can send a summary from the Doctor tab.</p>
+    <h2>Your data</h2><p class="hint">Kept only on this phone. You can send a summary from the Doctor tab.</p><p class="hint"><a href="/privacy">Privacy policy</a> · <a href="/health-data">Health data notice</a> · <a href="/terms">Terms of use</a></p><p class="hint">HowNow Care does not give medical advice, and nobody sees your answers as you enter them. If you feel unwell, call your care team. In an emergency, call 911 or your local emergency number.</p>
     <div id="wipebox"><button class="btn danger" id="wipe">Delete all my data</button></div>
     <p class="hint" style="margin-top:var(--s6)">HowNow Care · version 0.1 preview</p></div>`;
   $('#back').onclick = () => go('#/today'); $('#nm').onchange = e => S.setProfile({ name: e.target.value.trim() });

@@ -1,0 +1,9 @@
+/* Legal pages. Builds on styles.css tokens. */
+.legal{max-width:44rem;padding-top:1rem;padding-bottom:3rem}
+.legal h1{margin-bottom:.4rem}
+.legal h2{margin-top:2rem;font-size:1.5rem}
+.legal .meta{color:var(--ink-soft);font-size:.9rem}
+.legal ul{padding-left:1.3rem;margin:0 0 1rem}
+.legal li{margin-bottom:.6rem}
+.legal .draft{background:var(--sand);border:2px solid var(--sun);border-radius:14px;padding:.8rem 1rem;font-size:.9rem}
+.legal .safety{background:var(--pine-tint);border:2px solid var(--pine);border-radius:14px;padding:.9rem 1.1rem;margin:1.6rem 0}
