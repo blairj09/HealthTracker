@@ -241,6 +241,7 @@ function viewSettings() {
     <div class="row2"><div><label class="f" for="from">From</label><input id="from" type="time" value="${st.from}"></div><div><label class="f" for="to">Until</label><input id="to" type="time" value="${st.to}"></div></div>
     <p class="hint" style="margin-top:var(--s3)">These reminders only appear while HowNow is open on your phone. For reminders that always ring, add them to your phone's calendar.</p>
     <button class="btn secondary" id="ics" style="margin-top:var(--s3)">Add daily reminders to my calendar</button></div>
+    <h2>Put HowNow on your home screen</h2><div class="card">${installNote()}</div>
     <h2>Your data</h2><p class="hint">Kept only on this phone. If you clear your browser data or lose the phone, it is gone, so save a backup now and then. You can send a summary to your doctor from the Doctor tab.</p>
     <p class="hint">${st.lastBackup ? 'Last backup: ' + new Date(st.lastBackup).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' }) + '.' : 'You have not saved a backup yet.'}</p>
     <div class="stack"><button class="btn secondary" id="bk">Save a backup file</button><button class="btn secondary" id="rs">Restore from a backup</button></div><input id="rsf" type="file" accept="application/json,.json" hidden>
@@ -255,6 +256,7 @@ function viewSettings() {
     try { if (navigator.canShare?.({ files: [file] })) await navigator.share({ title: 'HowNow reminders', files: [file] }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3e4); } } catch { return; }
     toast('Open the file to add the reminders to your calendar. Change or delete them there any time.');
   };
+  $('#inst')?.addEventListener('click', async () => { const e = deferredInstall; deferredInstall = null; if (e) { e.prompt(); await e.userChoice.catch(() => {}); } viewSettings(); });
   $('#bk').onclick = async () => {
     const file = new File([JSON.stringify(S.exportBackup())], `hownow-backup-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
     try { if (navigator.canShare?.({ files: [file] })) await navigator.share({ title: 'HowNow backup', files: [file] }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3e4); } } catch { return; }
@@ -267,6 +269,19 @@ function viewSettings() {
   };
   // Irreversible step: the safe choice is the big filled button, the risky one is outlined.
   $('#wipe').onclick = () => { $('#wipebox').innerHTML = `<div class="card"><b>Delete everything?</b><p style="margin:var(--s2) 0 var(--s4)">Every check-in will be removed, and you will be disconnected from your care team. This cannot be undone.</p><div class="stack"><button class="btn" id="keep">Keep my history</button><button class="btn danger" id="del">Delete all my history</button></div></div>`; $('#keep').onclick = viewSettings; $('#del').onclick = () => { S.reset(); applySize(); go('#/today'); }; };
+}
+// Install help. Android Chrome offers a real install button when the browser allows it; otherwise show steps for each phone.
+let deferredInstall = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; });
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+function installNote() {
+  if (installed()) return '<p style="margin:0">HowNow is already on your home screen.</p>';
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const steps = (t, l) => `<p style="margin:var(--s3) 0 var(--s1)"><b>${t}</b></p><ol style="margin:0;padding-left:1.3em">${l.map(x => `<li>${x}</li>`).join('')}</ol>`;
+  return `<p style="margin:0">Open HowNow from its own icon, like any other app. It works without a connection too.</p>${deferredInstall ? '<button class="btn" id="inst" style="margin-top:var(--s3)">Add to home screen</button>' : ''}
+    ${ios ? '' : steps('On Android (Chrome)', ['Tap the three dots at the top right.', 'Tap "Add to Home screen", then "Install".'])}
+    ${steps('On iPhone (Safari)', ['Tap the Share button, the square with an arrow.', 'Scroll down and tap "Add to Home Screen", then "Add".'])}
+    ${ios ? steps('On Android (Chrome)', ['Tap the three dots at the top right.', 'Tap "Add to Home screen", then "Install".']) : ''}`;
 }
 // Daily repeating calendar events at the same spread-out times as the in-app reminders, each with an alert at the start.
 function reminderIcs(st) {
