@@ -15,7 +15,8 @@
   ];
   const clock = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
-  let sess, sent = null, booted = Date.now(), view = 'patient', ack = false, escalated = false, offset = 0;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, TTS = 'speechSynthesis' in window;
+  let listening = null, readAloud = false, sess, sent = null, booted = Date.now(), view = 'patient', ack = false, escalated = false, offset = 0;
   const now = () => new Date(Date.now() + offset);
 
   function newSession() { sess = Object.assign(VoiceEngine.createSession(), {}); sess.start(); }
@@ -23,6 +24,7 @@
   function bubble(m) { return `<div class="bub ${m.who}${m.urgent ? ' urgent' : ''}"><small>${m.who === 'ai' ? 'HowNow assistant' : 'You'}</small>${esc(m.text)}</div>`; }
 
   function patient() {
+    if (listening) { try { listening.abort(); } catch (_) {} listening = null; }
     const el = $('#patient'), t = sess.state.transcript, last = t[t.length - 1], reviewing = last && last.review;
     if (sent) {
       el.innerHTML = head() + `<div class="log"><div class="bub ai"><small>HowNow assistant</small>Sent to your care team at ${clock(sent.at)}. Thank you.</div>
@@ -44,11 +46,29 @@
     el.innerHTML = head() + `<div class="log" id="log" aria-live="polite">${t.map(bubble).join('')}</div>
       <div class="chips" aria-label="Sample answers">${(t.length <= 1 ? SAMPLES : (sess.state.pending?.chips || []).map(a => [a, a])).map(([l, s]) => `<button class="chip" data-s="${esc(s)}">${esc(l)}</button>`).join('')}</div>
       <form class="say" id="form"><input id="txt" autocomplete="off" aria-label="Your answer" placeholder="Type, or tap an example above"><button class="btn" type="submit">Send</button></form>
-      <p class="how">Voice is simulated here. The real app would let you talk, and show you the words it heard.</p>`;
+      <div class="voice">${SR ? '<button class="btn secondary sm" id="mic" type="button" aria-pressed="false">🎤 Speak your answer</button>' : '<span class="how">Speaking is not supported in this browser. Typing works everywhere.</span>'}${TTS ? `<label class="how"><input type="checkbox" id="ra" ${readAloud ? 'checked' : ''}> Read questions aloud</label>` : ''}</div>
+      <p class="how">Speaking uses your browser's own speech recognition. Some browsers send the audio to their speech service, so please say only made-up answers in this demo. The real app would use a vetted service under a signed agreement.</p>`;
     const log = $('#log'); log.scrollTop = log.scrollHeight;
     el.querySelectorAll('.chip').forEach(b => b.onclick = () => submit(b.dataset.s));
+    if ($('#mic')) $('#mic').onclick = toggleMic;
+    if ($('#ra')) $('#ra').onchange = e => { readAloud = e.target.checked; if (readAloud) speak(last && last.who === 'ai' ? last.text : ''); else speechSynthesis.cancel(); };
+    if (readAloud && !reviewing) speak(last && last.who === 'ai' ? last.text : '');
     $('#form').onsubmit = e => { e.preventDefault(); const v = $('#txt').value.trim(); if (v) submit(v); };
   }
+  let lastSpoken = '';
+  function speak(text) { if (!TTS || !readAloud || !text || text === lastSpoken) return; lastSpoken = text; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 0.95; speechSynthesis.speak(u); }
+  function toggleMic() {
+    const b = $('#mic'); if (listening) { listening.stop(); return; }
+    if (TTS) speechSynthesis.cancel();
+    const r = new SR(); r.lang = 'en-US'; r.interimResults = true; r.continuous = false; listening = r; let finalText = '';
+    b.setAttribute('aria-pressed', 'true'); b.textContent = '⏹ Listening… tap to stop';
+    r.onresult = e => { let t = ''; for (const x of e.results) t += x[0].transcript; finalText = t; const i = $('#txt'); if (i) i.value = t; };
+    r.onerror = e => { listening = null; toast2(e.error === 'not-allowed' ? 'Microphone permission was denied. You can type instead.' : 'Could not hear that. You can type instead.'); reset(); };
+    r.onend = () => { listening = null; const t = finalText.trim(); reset(); if (t) { const i = $('#txt'); if (i) i.value = t; submit(t); } };
+    try { r.start(); } catch (_) { listening = null; reset(); }
+    function reset() { const m = $('#mic'); if (m) { m.setAttribute('aria-pressed', 'false'); m.textContent = '🎤 Speak your answer'; } }
+  }
+  const toast2 = m => { const l = $('#log'); if (l) l.insertAdjacentHTML('beforeend', `<div class="bub urgent" role="status">${esc(m)}</div>`); };
   const head = () => `<div class="ph-head">${MARK}<div><b>Daily check-in</b><div class="hint">Sample Cancer Clinic</div></div></div>`;
   function editor(e) {
     if (['pain', 'nausea', 'fatigue', 'breath'].includes(e.key)) return `<input data-k="${e.key}" data-t="num" type="number" min="0" max="10" value="${e.value}" aria-label="${esc(e.label)}">`;

@@ -38,3 +38,4 @@
 .quote{border-left:4px solid var(--sun);padding:2px 12px;margin:6px 0;color:var(--ink-soft);font-style:italic}
 .note{font-size:.85rem;color:var(--ink-soft);margin:6px 0 0}
 .empty{text-align:center;color:var(--ink-soft);padding:32px 12px}
+.voice{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0}.voice input{width:20px;height:20px;vertical-align:middle;margin-right:6px}
