@@ -1,5 +1,5 @@
 {
-  "buildCommand": "rm -rf app && cp -R ../platform app && if [ \"$VERCEL_ENV\" = \"production\" ]; then rm -rf app/voice-demo; fi",
+  "buildCommand": "rm -rf app && cp -R ../platform app && rm -rf app/test && if [ \"$VERCEL_ENV\" = \"production\" ]; then rm -rf app/voice-demo; fi",
   "outputDirectory": ".",
   "cleanUrls": true,
   "headers": [
