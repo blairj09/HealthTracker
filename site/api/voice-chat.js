@@ -30,7 +30,7 @@ const SYSTEM = `You are the listening part of a daily symptom check-in for a can
 Rules:
 - Fill a field only if the patient clearly said it in this conversation; otherwise null. Never guess.
 - fever: true or false. temp_f: degrees Fahrenheit as a number. onset: short phrase like "since this morning". meds: any medicine they say they took for it, or "none".
-- pain, nausea, fatigue, breath: whole numbers 0 to 10. If they gave a number, use it. If they described it in words, use your best estimate of the 0 to 10 level.
+- pain, nausea, fatigue, breath: whole numbers 0 to 10, only if the patient said a number (or said they have none, which is 0). If they only described it in words, such as "vomiting" or "very tired", leave the number null and put the word in other_symptoms. Never estimate a number.
 - intake: short phrase on eating and drinking.
 - other_symptoms: short symptom names they mentioned (cough, diarrhea, rash).
 - emergency_terms: copy any words describing chest pain, trouble breathing, fainting, heavy bleeding, or confusion. Empty if none.

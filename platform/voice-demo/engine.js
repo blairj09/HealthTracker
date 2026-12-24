@@ -16,7 +16,8 @@
     m = t.match(new RegExp('\\b(' + Object.keys(NUMW).join('|') + ')\\s*(?:/|out of)\\s*(?:10|ten)\\b'));
     if (m) return NUMW[m[1]];
     if (/^\s*(10|[0-9])\s*[.!]?\s*$/.test(t)) return +t.trim().replace(/[.!]/g, '');
-    if (words) for (const [re, v] of words) if (re.test(t)) return v;
+    // Descriptive words are never turned into a score. Only an explicit "none" counts as 0.
+    if (words) for (const [re, v] of words) if (v === 0 && re.test(t)) return 0;
     return null;
   }
   const TIRED = [[/wiped out|exhausted|can'?t get out of bed|no energy/, 9], [/very tired|really tired|so tired|worn out/, 7], [/a little tired|bit tired|slightly tired|a bit tired/, 3], [/not tired|(?:feel|feeling) (?:good|great|fine)|full of energy/, 1], [/tired|fatigue/, 5]];
@@ -49,7 +50,7 @@
     const num = key && ['pain', 'nausea', 'fatigue', 'breath'].includes(key) ? scale(t, { pain: PAIN, nausea: NAUSEA, fatigue: TIRED, breath: BREATH }[key]) : null;
     if (num != null) set(key, num);
     if (/pain|hurts|sore\b/.test(t) && pending?.key !== 'pain') { const v = scale(t, PAIN); if (v != null) set('pain', v); }
-    for (const [k, words] of [['nausea', NAUSEA], ['fatigue', TIRED], ['breath', BREATH]]) if (k !== key) { for (const [re, v] of words) if (re.test(t)) { set(k, v); break; } }
+    for (const [k, words] of [['nausea', NAUSEA], ['fatigue', TIRED], ['breath', BREATH]]) if (k !== key) { for (const [re, v] of words) if (v === 0 && re.test(t)) { set(k, v); break; } }
     if (pain != null && key !== 'pain' && /pain|hurt|sore/.test(t)) set('pain', pain);
     const d = duration(t); if (d && (key === 'onset' || out.found.fever || /fever|chills|temp/.test(t))) set('onset', d);
     if (/\b(ate|eating|eat)\b.*\b(fine|ok|okay|normal|well)\b|appetite is (?:good|fine)|eating (?:fine|well|normally)/.test(t)) set('intake', 'eating normally');
@@ -57,6 +58,9 @@
     else if (/lost my appetite|not hungry/.test(t)) set('intake', 'appetite down');
     if (/\b(took|taken|had) (?:some )?(tylenol|acetaminophen|ibuprofen|advil|aspirin|motrin)/.test(t) || (pending?.key === 'meds' && /(tylenol|acetaminophen|ibuprofen|advil|aspirin|motrin)/.test(t) && !/\b(no|not|haven't)\b/.test(t))) set('meds', (t.match(/(tylenol|acetaminophen|ibuprofen|advil|aspirin|motrin)/)[1]));
     for (const [n, re] of OTHER) if (re.test(t)) out.other.push(n);
+    const vm = t.match(/(?:threw up|throwing up|vomit\w*)(?: (once|twice|three times|\w+ times))?/);
+    if (vm) { out.other = out.other.filter(o => o !== 'vomiting'); out.other.push(vm[1] ? 'vomiting ' + vm[1] : 'vomiting'); }
+    for (const [k, name, re] of [['nausea', 'nausea', /nause|queasy|sick to my stomach/], ['fatigue', 'tiredness', /exhausted|wiped out|\btired\b|worn out|fatigue|no energy|can'?t get out of bed/], ['breath', 'short of breath', /short of breath|out of breath|winded|hard to breathe|breathless/]]) if (re.test(t) && out.found[k] !== 0 && !/\bno (?:nausea|fatigue)|not (?:nauseous|tired|short of breath)/.test(t)) out.other.push(name);
     for (const [n, re] of RED) if (re.test(t)) out.red.push(n);
     if (pending) {
       if (pending.type === 'yesno' && !(pending.key in out.found)) { if (no(t)) set(pending.key, false); else if (yes(t) || /^\s*(ok|okay)\b/.test(t)) set(pending.key, true); }
@@ -144,6 +148,10 @@
       const x = extract(text, s.pending), f = s.facts, urgentNow = [], ai = normalizeAI(aiResult);
       if (ai) {
         // The model may add or refine what the patient reported. Emergency words from either source count.
+        // A score or temperature from the model counts only if the patient actually said that number.
+        const low = String(text).toLowerCase(), said = v => new RegExp('\\b' + v + '\\b').test(low) || Object.keys(NUMW).some(w => NUMW[w] === v && new RegExp('\\b' + w + '\\b').test(low));
+        for (const k of ['pain', 'nausea', 'fatigue', 'breath']) if (k in ai.found && x.found[k] == null && !said(ai.found[k])) delete ai.found[k];
+        if ('temp' in ai.found && !said(Math.floor(ai.found.temp))) { delete ai.found.temp; if (x.found.fever == null) delete ai.found.fever; }
         Object.assign(x.found, ai.found); for (const o of ai.other) if (!x.other.includes(o)) x.other.push(o);
         if (ai.red.length) x.red = x.red.concat(ai.red.map(r => r.toLowerCase())).filter((v, i, a) => a.indexOf(v) === i);
         if (ai.question) { s.questions = (s.questions || []).concat(ai.question); }
