@@ -83,11 +83,16 @@ async function handler(req, res) {
         provider: { require_parameters: true, zdr: true },
       }),
     });
-    if (!r.ok) return send(502, { error: 'upstream', status: r.status });
+    if (!r.ok) {
+      // Log only OpenRouter's status and its own error message: never the key, access code or patient text.
+      let detail = ''; try { const j = await r.json(); detail = String((j && j.error && (j.error.message || j.error.code)) || '').slice(0, 300); } catch { /* no body */ }
+      console.error('voice-chat upstream', r.status, MODEL(), detail);
+      return send(502, { error: 'upstream', status: r.status, detail });
+    }
     const data = await r.json(), text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-    let parsed; try { parsed = JSON.parse(text); } catch { return send(502, { error: 'parse' }); }
+    let parsed; try { parsed = JSON.parse(text); } catch { console.error('voice-chat parse failure', MODEL()); return send(502, { error: 'parse' }); }
     return send(200, { result: parsed });
-  } catch (e) { return send(504, { error: e && e.name === 'AbortError' ? 'timeout' : 'network' }); }
+  } catch (e) { console.error('voice-chat fetch', e && e.name); return send(504, { error: e && e.name === 'AbortError' ? 'timeout' : 'network' }); }
   finally { clearTimeout(timer); }
 }
 module.exports = handler; module.exports._internals = { clean, SCHEMA, LIMITS, SYSTEM };

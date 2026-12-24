@@ -71,3 +71,10 @@ test('emergency words from the model trigger the 911 message even if keywords mi
   const r = s.say('my chest feels like an elephant is sitting on it', { fever: null, temp_f: null, onset: null, chills: null, meds: null, pain: null, nausea: null, fatigue: null, breath: null, intake: null, other_symptoms: [], emergency_terms: ['elephant on chest'], patient_question: null, ack: null });
   assert.equal(r.urgent[0].kind, 'emergency'); assert.match(r.replies[0].text, /911/);
 });
+test('scripted fallback repeats back what it heard and still records and flags it', () => {
+  const s = E.createSession(); s.start();
+  const r = s.say('Pretty rough. I threw up twice, my pain is a 7, and I can barely eat.');
+  assert.match(r.replies[0].text, /noted pain 7 of 10, nausea 8 of 10/);
+  const keys = s.entries().map(e => e.key); for (const k of ['pain', 'nausea', 'intake']) assert.ok(keys.includes(k));
+  assert.ok(s.flags().some(f => /Pain 7/.test(f.text)));
+});

@@ -53,7 +53,7 @@
     if (pain != null && key !== 'pain' && /pain|hurt|sore/.test(t)) set('pain', pain);
     const d = duration(t); if (d && (key === 'onset' || out.found.fever || /fever|chills|temp/.test(t))) set('onset', d);
     if (/\b(ate|eating|eat)\b.*\b(fine|ok|okay|normal|well)\b|appetite is (?:good|fine)|eating (?:fine|well|normally)/.test(t)) set('intake', 'eating normally');
-    else if (/can'?t eat|not eating|no appetite|haven'?t eaten|barely eating|barely drink|can'?t keep (?:food|anything|fluids)/.test(t)) set('intake', 'eating or drinking much less');
+    else if (/can'?t eat|not eating|no appetite|haven'?t eaten|barely eat(?:ing)?|hardly eat(?:ing)?|barely drink|can'?t keep (?:food|anything|fluids)/.test(t)) set('intake', 'eating or drinking much less');
     else if (/lost my appetite|not hungry/.test(t)) set('intake', 'appetite down');
     if (/\b(took|taken|had) (?:some )?(tylenol|acetaminophen|ibuprofen|advil|aspirin|motrin)/.test(t) || (pending?.key === 'meds' && /(tylenol|acetaminophen|ibuprofen|advil|aspirin|motrin)/.test(t) && !/\b(no|not|haven't)\b/.test(t))) set('meds', (t.match(/(tylenol|acetaminophen|ibuprofen|advil|aspirin|motrin)/)[1]));
     for (const [n, re] of OTHER) if (re.test(t)) out.other.push(n);
@@ -86,6 +86,14 @@
     return { found, other: list(r.other_symptoms).map(x => x.toLowerCase()), red: list(r.emergency_terms), question: str(r.patient_question, 200), ack: ack && !BAD_ACK.test(ack) ? ack : null };
   }
 
+  // Scripted acknowledgement: repeat back what was understood, with no advice.
+  const heard = x => {
+    const bits = [];
+    for (const k of ['temp', 'pain', 'nausea', 'fatigue', 'breath']) if (x.found[k] != null) bits.push(LABEL[k].toLowerCase() + ' ' + fmt(k, x.found[k]));
+    if (x.found.intake && /less/.test(x.found.intake)) bits.push('eating or drinking less');
+    for (const o of x.other) bits.push(o);
+    return bits.length ? 'Thank you. I noted ' + bits.slice(0, 5).join(', ') + '. ' : 'Thank you. ';
+  };
   const LABEL = { fever: 'Fever or chills', temp: 'Temperature', onset: 'Started', chills: 'Chills', meds: 'Fever medicine taken', pain: 'Pain', nausea: 'Nausea', fatigue: 'Tiredness', breath: 'Shortness of breath', intake: 'Eating and drinking' };
   const fmt = (k, v) => k === 'fever' || k === 'chills' ? (v ? 'Yes' : 'No') : k === 'temp' ? v.toFixed(1) + ' °F' : ['pain', 'nausea', 'fatigue', 'breath'].includes(k) ? v + ' of 10' : String(v);
 
@@ -147,7 +155,7 @@
       s.redSeen = x.red; urgentNow.push(...urgentFor());
       const replies = [];
       for (const u of urgentNow) replies.push(add('ai', urgentText(u), { urgent: u.kind }));
-      const step = next(), lead = ai && ai.question ? "I can't give medical advice, but I will pass your question to your care team. " : (ai && ai.ack ? ai.ack + ' ' : (s.pending && !replies.length && Object.keys(x.found).length ? 'Thank you. ' : ''));
+      const step = next(), lead = ai && ai.question ? "I can't give medical advice, but I will pass your question to your care team. " : (ai && ai.ack ? ai.ack + ' ' : (s.pending && !replies.length && Object.keys(x.found).length ? heard(x) : ''));
       if (step) replies.push(add('ai', lead + step.ask));
       else replies.push(add('ai', 'Thank you. Here is what I have. Please check it, fix anything that is wrong, and then send it to your care team.', { review: true }));
       return { replies, urgent: urgentNow };

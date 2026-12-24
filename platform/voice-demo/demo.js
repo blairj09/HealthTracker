@@ -66,7 +66,7 @@
     try {
       const r = await fetch(apiUrl(), { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', ...(ai.code ? { 'x-demo-code': ai.code } : {}) }, body: JSON.stringify(body) });
       if (r.status === 401) { ai.code = ''; sessionStorage.removeItem('demoCode'); ai.note = 'The access code was not accepted, so this answer used the scripted demo.'; return null; }
-      if (!r.ok) { ai.note = r.status === 429 ? 'The AI is rate limited right now, so this answer used the scripted demo.' : 'The AI did not answer, so this answer used the scripted demo.'; return null; }
+      if (!r.ok) { let d = null; try { d = await r.json(); } catch (_) {} ai.note = r.status === 429 ? 'The AI is rate limited right now, so this answer used the scripted demo.' : 'The AI did not answer, so this answer used the scripted demo.' + (d && d.status ? ' (AI service said ' + d.status + (d.detail ? ': ' + String(d.detail).slice(0, 160) : '') + ')' : d && d.error ? ' (' + d.error + ')' : ''); return null; }
       ai.note = ''; return (await r.json()).result || null;
     } catch (_) { ai.note = 'The AI did not answer in time, so this answer used the scripted demo.'; return null; } finally { clearTimeout(t); }
   }

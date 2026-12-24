@@ -31,3 +31,9 @@ test('maps upstream errors and bad model output to errors the page can fall back
   await withFetch(async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: 'not json' } }] }) }), async () => assert.equal((await call('POST', good)).status, 502));
   await withFetch(async () => { const e = new Error('x'); e.name = 'AbortError'; throw e; }, async () => assert.equal((await call('POST', good)).status, 504));
 });
+test('returns OpenRouter status and its error message, nothing else, when upstream fails', async () => {
+  await withFetch(async () => ({ ok: false, status: 404, json: async () => ({ error: { message: 'No endpoints found matching your data policy' } }) }), async () => {
+    const r = await call('POST', good); assert.equal(r.status, 502); assert.equal(r.json.status, 404); assert.match(r.json.detail, /data policy/);
+    assert.ok(!JSON.stringify(r.json).includes('test-key')); assert.ok(!JSON.stringify(r.json).includes('fever'));
+  });
+});
