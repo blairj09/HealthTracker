@@ -37,3 +37,11 @@ test('returns OpenRouter status and its error message, nothing else, when upstre
     assert.ok(!JSON.stringify(r.json).includes('test-key')); assert.ok(!JSON.stringify(r.json).includes('fever'));
   });
 });
+test('sends no temperature, and retries once without require_parameters on a 404 while keeping zdr', async () => {
+  const seen = [];
+  await withFetch(async (u, init) => { const b = JSON.parse(init.body); seen.push(b); return seen.length === 1 ? { ok: false, status: 404, json: async () => ({ error: { message: 'No endpoints found' } }) } : { ok: true, json: async () => ({ choices: [{ message: { content: '{"fever":true}' } }] }) }; }, async () => {
+    const r = await call('POST', good); assert.equal(r.status, 200); assert.equal(r.json.result.fever, true);
+  });
+  assert.equal(seen.length, 2); assert.ok(seen.every(b => !('temperature' in b) && b.provider.zdr === true));
+  assert.equal(seen[0].provider.require_parameters, true); assert.equal(seen[1].provider.require_parameters, undefined);
+});

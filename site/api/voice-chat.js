@@ -73,19 +73,24 @@ async function handler(req, res) {
   if (!c) return send(400, { error: 'shape' });
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), LIMITS.timeoutMs);
   try {
-    const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    // temperature is not offered by any current endpoint of this model, so it is not sent. With require_parameters,
+    // an unsupported parameter makes OpenRouter answer 404 "No endpoints found".
+    const call = provider => fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST', signal: ctl.signal,
       headers: { 'content-type': 'application/json', authorization: 'Bearer ' + process.env.OPENROUTER_API_KEY, 'x-title': 'HowNow Care voice demo' },
       body: JSON.stringify({
-        model: MODEL(), max_tokens: 400, temperature: 0,
+        model: MODEL(), max_tokens: 400,
         messages: [{ role: 'system', content: SYSTEM + `\nAlready recorded (do not repeat unless corrected): ${c.known}\nThe question just asked: ${c.q || '(opening)'}` }, ...c.messages],
         response_format: { type: 'json_schema', json_schema: { name: 'checkin_turn', strict: true, schema: SCHEMA } },
-        provider: { require_parameters: true, zdr: true },
+        provider,
       }),
     });
+    // Zero-data-retention routing always stays on. If no endpoint accepts every parameter, retry once without that requirement.
+    let r = await call({ require_parameters: true, zdr: true });
+    if (r.status === 404) { console.error('voice-chat retry without require_parameters'); r = await call({ zdr: true }); }
     if (!r.ok) {
       // Log only OpenRouter's status and its own error message: never the key, access code or patient text.
-      let detail = ''; try { const j = await r.json(); detail = String((j && j.error && (j.error.message || j.error.code)) || '').slice(0, 300); } catch { /* no body */ }
+      let detail = ''; try { const j = await r.json(); detail = String((j && j.error && (j.error.message || j.error.code)) || '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 200); } catch { /* no body */ }
       console.error('voice-chat upstream', r.status, MODEL(), detail);
       return send(502, { error: 'upstream', status: r.status, detail });
     }
