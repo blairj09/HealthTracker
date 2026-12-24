@@ -69,6 +69,23 @@
     return out;
   }
 
+  // Turn a model's JSON into the same shape extract() returns. Only known fields, checked ranges, short strings.
+  const str = (v, n = 60) => typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null;
+  const int10 = v => Number.isInteger(v) && v >= 0 && v <= 10 ? v : null;
+  const BAD_ACK = /\d|\b(should|must|take|dose|mg|diagnos|likely|probably|nothing to worry|don't worry|safe)\b/i;
+  function normalizeAI(r) {
+    if (!r || typeof r !== 'object') return null;
+    const found = {}, set = (k, v) => { if (v != null) found[k] = v; };
+    if (typeof r.fever === 'boolean') set('fever', r.fever);
+    if (typeof r.temp_f === 'number' && r.temp_f >= 95 && r.temp_f <= 109) { set('temp', Math.round(r.temp_f * 10) / 10); set('fever', true); }
+    set('onset', str(r.onset)); if (typeof r.chills === 'boolean') set('chills', r.chills); set('meds', str(r.meds));
+    for (const k of ['pain', 'nausea', 'fatigue', 'breath']) set(k, int10(r[k]));
+    set('intake', str(r.intake, 80));
+    const list = a => Array.isArray(a) ? a.map(x => str(x, 40)).filter(Boolean).slice(0, 6) : [];
+    const ack = str(r.ack, 140);
+    return { found, other: list(r.other_symptoms).map(x => x.toLowerCase()), red: list(r.emergency_terms), question: str(r.patient_question, 200), ack: ack && !BAD_ACK.test(ack) ? ack : null };
+  }
+
   const LABEL = { fever: 'Fever or chills', temp: 'Temperature', onset: 'Started', chills: 'Chills', meds: 'Fever medicine taken', pain: 'Pain', nausea: 'Nausea', fatigue: 'Tiredness', breath: 'Shortness of breath', intake: 'Eating and drinking' };
   const fmt = (k, v) => k === 'fever' || k === 'chills' ? (v ? 'Yes' : 'No') : k === 'temp' ? v.toFixed(1) + ' °F' : ['pain', 'nausea', 'fatigue', 'breath'].includes(k) ? v + ' of 10' : String(v);
 
@@ -114,9 +131,15 @@
       return { replies: [m], urgent: [] };
     }
 
-    function say(text) {
+    function say(text, aiResult) {
       add('patient', text);
-      const x = extract(text, s.pending), f = s.facts, urgentNow = [];
+      const x = extract(text, s.pending), f = s.facts, urgentNow = [], ai = normalizeAI(aiResult);
+      if (ai) {
+        // The model may add or refine what the patient reported. Emergency words from either source count.
+        Object.assign(x.found, ai.found); for (const o of ai.other) if (!x.other.includes(o)) x.other.push(o);
+        if (ai.red.length) x.red = x.red.concat(ai.red.map(r => r.toLowerCase())).filter((v, i, a) => a.indexOf(v) === i);
+        if (ai.question) { s.questions = (s.questions || []).concat(ai.question); }
+      }
       for (const [k, v] of Object.entries(x.found)) { if (f[k] == null || s.pending?.key === k || ['temp', 'fever', 'chills'].includes(k)) { f[k] = v; s.source[k] = s.pending?.key === k ? 'asked' : 'said'; s.said[k] = x.quote; } }
       if (x.other.length) for (const o of x.other) if (!s.other.includes(o)) s.other.push(o);
       if (s.pending?.key === 'otherAsk') s.otherAsked = true;
@@ -124,8 +147,8 @@
       s.redSeen = x.red; urgentNow.push(...urgentFor());
       const replies = [];
       for (const u of urgentNow) replies.push(add('ai', urgentText(u), { urgent: u.kind }));
-      const step = next();
-      if (step) replies.push(add('ai', (s.pending && !replies.length && x.found && Object.keys(x.found).length ? 'Thank you. ' : '') + step.ask));
+      const step = next(), lead = ai && ai.question ? "I can't give medical advice, but I will pass your question to your care team. " : (ai && ai.ack ? ai.ack + ' ' : (s.pending && !replies.length && Object.keys(x.found).length ? 'Thank you. ' : ''));
+      if (step) replies.push(add('ai', lead + step.ask));
       else replies.push(add('ai', 'Thank you. Here is what I have. Please check it, fix anything that is wrong, and then send it to your care team.', { review: true }));
       return { replies, urgent: urgentNow };
     }
@@ -133,6 +156,7 @@
     function entries() {
       const out = [];
       for (const k of ['fever', 'temp', 'onset', 'chills', 'meds', 'pain', 'nausea', 'fatigue', 'breath', 'intake']) if (s.facts[k] != null) out.push({ key: k, label: LABEL[k], value: s.facts[k], text: fmt(k, s.facts[k]), source: s.source[k] || 'said', quote: s.said[k] });
+      if ((s.questions || []).length) out.push({ key: 'question', label: 'Question for the care team', value: s.questions.slice(), text: s.questions.join(' / '), source: 'said' });
       if (s.other.length) out.push({ key: 'other', label: 'Also mentioned', value: s.other.slice(), text: s.other.join(', '), source: 'said' });
       return out;
     }
@@ -146,6 +170,7 @@
       if (f.pain != null && f.pain >= 7) out.push({ level: 'watch', text: `Pain ${f.pain} of 10` });
       if (f.nausea != null && f.nausea >= 7) out.push({ level: 'watch', text: `Nausea ${f.nausea} of 10` });
       if (f.fatigue != null && f.fatigue >= 8) out.push({ level: 'watch', text: `Tiredness ${f.fatigue} of 10` });
+      if ((s.questions || []).length) out.push({ level: 'watch', text: 'Patient asked: ' + s.questions[0].slice(0, 80) });
       if (f.intake && /less/.test(f.intake)) out.push({ level: 'watch', text: 'Eating or drinking much less' });
       return out;
     }
@@ -153,6 +178,6 @@
     return { cfg, state: s, start, say, entries, flags, edit, get done() { return s.done; } };
   }
 
-  const api = { DEFAULT_CONFIG, createSession, extract, STEPS, LABEL, fmt };
+  const api = { DEFAULT_CONFIG, createSession, extract, normalizeAI, STEPS, LABEL, fmt };
   if (typeof module !== 'undefined') module.exports = api; else root.VoiceEngine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -55,6 +55,21 @@
     if (readAloud && !reviewing) speak(last && last.who === 'ai' ? last.text : '');
     $('#form').onsubmit = e => { e.preventDefault(); const v = $('#txt').value.trim(); if (v) submit(v); };
   }
+  // AI mode: the page asks /api/voice-chat (a preview-only server function that calls OpenRouter).
+  // If it is missing, refuses, or fails, the scripted engine answers instead, so the demo always works.
+  const ai = { on: false, needsCode: false, code: sessionStorage.getItem('demoCode') || '', model: '', busy: false, note: '' };
+  const apiUrl = () => location.pathname.replace(/platform\/voice-demo\/.*$/, '') + 'api/voice-chat';
+  fetch(apiUrl(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.enabled) { Object.assign(ai, { on: true, needsCode: j.needsCode, model: j.model }); patient(); } }).catch(() => {});
+  async function askAI(text) {
+    const s = sess.state, body = { messages: s.transcript.concat([{ who: 'patient', text }]).slice(-14), facts: s.facts, pending: s.pending ? { ask: s.pending.ask } : null };
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 16000);
+    try {
+      const r = await fetch(apiUrl(), { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', ...(ai.code ? { 'x-demo-code': ai.code } : {}) }, body: JSON.stringify(body) });
+      if (r.status === 401) { ai.code = ''; sessionStorage.removeItem('demoCode'); ai.note = 'The access code was not accepted, so this answer used the scripted demo.'; return null; }
+      if (!r.ok) { ai.note = r.status === 429 ? 'The AI is rate limited right now, so this answer used the scripted demo.' : 'The AI did not answer, so this answer used the scripted demo.'; return null; }
+      ai.note = ''; return (await r.json()).result || null;
+    } catch (_) { ai.note = 'The AI did not answer in time, so this answer used the scripted demo.'; return null; } finally { clearTimeout(t); }
+  }
   let lastSpoken = '';
   function speak(text) { if (!TTS || !readAloud || !text || text === lastSpoken) return; lastSpoken = text; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 0.95; speechSynthesis.speak(u); }
   function toggleMic() {
@@ -69,15 +84,27 @@
     function reset() { const m = $('#mic'); if (m) { m.setAttribute('aria-pressed', 'false'); m.textContent = '🎤 Speak your answer'; } }
   }
   const toast2 = m => { const l = $('#log'); if (l) l.insertAdjacentHTML('beforeend', `<div class="bub urgent" role="status">${esc(m)}</div>`); };
-  const head = () => `<div class="ph-head">${MARK}<div><b>Daily check-in</b><div class="hint">Sample Cancer Clinic</div></div></div>`;
+  const head = () => `<div class="ph-head">${MARK}<div><b>Daily check-in</b><div class="hint">Sample Cancer Clinic · <span class="tag ${ai.on ? '' : 'mute'}">${ai.on ? 'AI conversation' : 'Scripted demo'}</span></div></div></div>`;
   function editor(e) {
     if (['pain', 'nausea', 'fatigue', 'breath'].includes(e.key)) return `<input data-k="${e.key}" data-t="num" type="number" min="0" max="10" value="${e.value}" aria-label="${esc(e.label)}">`;
     if (e.key === 'temp') return `<input data-k="temp" data-t="num" type="number" step="0.1" value="${e.value}" aria-label="Temperature">`;
     if (e.key === 'fever' || e.key === 'chills') return `<select data-k="${e.key}" data-t="bool" aria-label="${esc(e.label)}"><option value="yes" ${e.value ? 'selected' : ''}>Yes</option><option value="no" ${!e.value ? 'selected' : ''}>No</option></select>`;
-    if (e.key === 'other') return `<span class="hint">${esc(e.text)}</span>`;
+    if (e.key === 'other' || e.key === 'question') return `<span class="hint">${esc(e.text)}</span>`;
     return `<input data-k="${e.key}" type="text" value="${esc(e.value)}" aria-label="${esc(e.label)}" style="width:150px">`;
   }
-  function submit(text) { sess.say(text); render(); if (sess.state.urgent.length) $('#dot').classList.add('hidden'); }
+  async function submit(text) {
+    if (ai.busy) return;
+    let result = null;
+    if (ai.on) {
+      if (ai.needsCode && !ai.code) { const c = window.prompt('Demo access code'); if (c) { ai.code = c.trim(); sessionStorage.setItem('demoCode', ai.code); } }
+      if (!ai.needsCode || ai.code) {
+        ai.busy = true; const log = $('#log'); if (log) { log.insertAdjacentHTML('beforeend', `<div class="bub patient">${esc(text)}</div><div class="bub ai" id="think" aria-live="polite">Listening…</div>`); log.scrollTop = log.scrollHeight; }
+        const i = $('#txt'); if (i) i.value = '';
+        result = await askAI(text); ai.busy = false;
+      }
+    }
+    sess.say(text, result); render(); if (ai.note) toast2(ai.note);
+  }
   function send() {
     sent = { at: now(), entries: sess.entries(), flags: sess.flags(), urgent: sess.state.urgent.slice(), transcript: sess.state.transcript.slice(), cfg: sess.cfg };
     ack = false; escalated = false; offset = 0; booted = Date.now(); render();

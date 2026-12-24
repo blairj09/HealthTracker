@@ -50,3 +50,24 @@ test('every tap answer moves the conversation forward', () => {
     assert.ok(s.done);
   }
 });
+
+test('AI results fill in facts, but thresholds and urgent text stay in code', () => {
+  const s = E.createSession(); s.start();
+  const r = s.say('I have been burning up all night', { fever: true, temp_f: 102.1, onset: 'since last night', chills: null, meds: null, pain: null, nausea: null, fatigue: null, breath: null, intake: null, other_symptoms: ['Cough'], emergency_terms: [], patient_question: null, ack: 'I am sorry you are feeling rough.' });
+  assert.equal(s.state.facts.temp, 102.1); assert.equal(r.urgent[0].kind, 'call'); assert.match(r.replies[0].text, /call .*now/i);
+  assert.ok(s.entries().some(e => e.key === 'other' && e.value.includes('cough')));
+});
+test('a model that says something unsafe is ignored and out-of-range values are dropped', () => {
+  const n = E.normalizeAI({ fever: false, temp_f: 300, pain: 14, nausea: 4, ack: 'You should take 500 mg of Tylenol', other_symptoms: 'x', emergency_terms: [], patient_question: null, extra: 'ignored' });
+  assert.equal(n.ack, null); assert.equal(n.found.pain, undefined); assert.equal(n.found.temp, undefined); assert.equal(n.found.nausea, 4); assert.equal(n.found.extra, undefined);
+});
+test('a patient question is recorded, answered with a no-advice line, and flagged', () => {
+  const s = E.createSession(); s.start();
+  const r = s.say('Should I take Tylenol for this?', { fever: null, temp_f: null, onset: null, chills: null, meds: null, pain: null, nausea: null, fatigue: null, breath: null, intake: null, other_symptoms: [], emergency_terms: [], patient_question: 'Should I take Tylenol for this?', ack: null });
+  assert.match(r.replies[0].text, /can't give medical advice/); assert.ok(s.entries().some(e => e.key === 'question')); assert.ok(s.flags().some(f => /asked/.test(f.text)));
+});
+test('emergency words from the model trigger the 911 message even if keywords miss them', () => {
+  const s = E.createSession(); s.start();
+  const r = s.say('my chest feels like an elephant is sitting on it', { fever: null, temp_f: null, onset: null, chills: null, meds: null, pain: null, nausea: null, fatigue: null, breath: null, intake: null, other_symptoms: [], emergency_terms: ['elephant on chest'], patient_question: null, ack: null });
+  assert.equal(r.urgent[0].kind, 'emergency'); assert.match(r.replies[0].text, /911/);
+});
