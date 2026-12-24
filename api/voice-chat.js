@@ -5,11 +5,14 @@
 // Env (set for the Preview environment only):
 //   OPENROUTER_API_KEY  required. Create it with a small credit limit.
 //   OPENROUTER_MODEL    optional, default anthropic/claude-sonnet-5.6
-//   DEMO_ACCESS_CODE    optional. When set, callers must send it in the x-demo-code header.
+//   DEMO_ACCESS_CODE    required. Callers must send it in the x-demo-code header. The function stays off without it,
+//                       because the project's previews are public.
 // Only made-up data belongs here: see docs/voice-checkins.md for why this is not a path for real patients.
 
 const MODEL = () => process.env.OPENROUTER_MODEL || 'anthropic/claude-sonnet-5.6';
 const LIMITS = { bodyBytes: 12000, messages: 14, chars: 600, perIp: 30, perIpWindowMs: 10 * 60 * 1000, perInstanceDay: 400, timeoutMs: 15000 };
+const crypto = require('crypto');
+const sameCode = (a, b) => { const x = crypto.createHash('sha256').update(String(a || '')).digest(), y = crypto.createHash('sha256').update(String(b || '')).digest(); return crypto.timingSafeEqual(x, y); };
 const hits = new Map(); let dayCount = 0, dayStart = Date.now();
 
 const nullable = t => ({ type: [t, 'null'] });
@@ -57,17 +60,17 @@ function allowed(req) {
 
 async function handler(req, res) {
   const send = (code, obj) => { res.statusCode = code; res.setHeader('content-type', 'application/json'); res.setHeader('cache-control', 'no-store'); res.end(JSON.stringify(obj)); };
-  const enabled = process.env.VERCEL_ENV !== 'production' && !!process.env.OPENROUTER_API_KEY;
+  const enabled = process.env.VERCEL_ENV !== 'production' && !!process.env.OPENROUTER_API_KEY && !!process.env.DEMO_ACCESS_CODE;
   if (!enabled) return send(404, { enabled: false });
-  const needsCode = !!process.env.DEMO_ACCESS_CODE;
-  if (req.method === 'GET') return send(200, { enabled: true, needsCode, model: MODEL() });
+  if (req.method === 'GET') return send(200, { enabled: true, needsCode: true, model: MODEL() });
   if (req.method !== 'POST') return send(405, { error: 'method' });
-  if (needsCode && req.headers['x-demo-code'] !== process.env.DEMO_ACCESS_CODE) return send(401, { error: 'code' });
+  // Count every attempt, including wrong codes, so guessing is rate limited too.
+  if (!allowed(req)) return send(429, { error: 'rate' });
+  if (!sameCode(req.headers['x-demo-code'], process.env.DEMO_ACCESS_CODE)) return send(401, { error: 'code' });
   let body = req.body;
   if (typeof body === 'string') { if (body.length > LIMITS.bodyBytes) return send(413, { error: 'size' }); try { body = JSON.parse(body); } catch { return send(400, { error: 'json' }); } }
   const c = clean(body);
   if (!c) return send(400, { error: 'shape' });
-  if (!allowed(req)) return send(429, { error: 'rate' });
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), LIMITS.timeoutMs);
   try {
     const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {

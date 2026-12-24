@@ -1,9 +1,9 @@
 const test = require('node:test'), assert = require('node:assert');
 const handler = require('../../api/voice-chat.js');
 const call = async (method, body, env = {}, headers = {}) => {
-  const old = { ...process.env }; Object.assign(process.env, { OPENROUTER_API_KEY: 'test-key', VERCEL_ENV: 'preview' }, env); for (const k of Object.keys(env)) if (env[k] === undefined) delete process.env[k];
+  const old = { ...process.env }; Object.assign(process.env, { OPENROUTER_API_KEY: 'test-key', VERCEL_ENV: 'preview', DEMO_ACCESS_CODE: 'sesame' }, env); for (const k of Object.keys(env)) if (env[k] === undefined) delete process.env[k];
   const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(t) { this.body = t; } };
-  try { await handler({ method, body, headers: { 'x-forwarded-for': '1.2.3.' + Math.floor(Math.random() * 250), ...headers } }, res); } finally { for (const k of Object.keys(process.env)) if (!(k in old)) delete process.env[k]; Object.assign(process.env, old); }
+  try { await handler({ method, body, headers: { 'x-demo-code': 'sesame', 'x-forwarded-for': '1.2.3.' + Math.floor(Math.random() * 250), ...headers } }, res); } finally { for (const k of Object.keys(process.env)) if (!(k in old)) delete process.env[k]; Object.assign(process.env, old); }
   return { status: res.statusCode, json: JSON.parse(res.body) };
 };
 const good = { messages: [{ who: 'ai', text: 'Hello' }, { who: 'patient', text: 'I have a fever' }], facts: {}, pending: { ask: 'Any fever?' } };
@@ -11,8 +11,9 @@ const withFetch = async (impl, fn) => { const f = global.fetch; global.fetch = i
 
 test('returns 404 on production even with a key', async () => assert.equal((await call('GET', null, { VERCEL_ENV: 'production' })).status, 404));
 test('returns 404 when no key is set', async () => assert.equal((await call('GET', null, { OPENROUTER_API_KEY: undefined })).status, 404));
-test('GET reports enabled and whether a code is needed', async () => { const r = await call('GET', null, { DEMO_ACCESS_CODE: 'abc' }); assert.deepEqual([r.status, r.json.enabled, r.json.needsCode], [200, true, true]); });
-test('rejects a missing or wrong access code', async () => { assert.equal((await call('POST', good, { DEMO_ACCESS_CODE: 'abc' })).status, 401); assert.equal((await call('POST', good, { DEMO_ACCESS_CODE: 'abc' }, { 'x-demo-code': 'no' })).status, 401); });
+test('stays off when a key is set but no access code is', async () => assert.equal((await call('GET', null, { DEMO_ACCESS_CODE: undefined })).status, 404));
+test('GET reports enabled and that a code is needed', async () => { const r = await call('GET'); assert.deepEqual([r.status, r.json.enabled, r.json.needsCode], [200, true, true]); });
+test('rejects a missing or wrong access code', async () => { assert.equal((await call('POST', good, {}, { 'x-demo-code': '' })).status, 401); assert.equal((await call('POST', good, {}, { 'x-demo-code': 'no' })).status, 401); });
 test('rejects bad shapes', async () => { assert.equal((await call('POST', { messages: [] })).status, 400); assert.equal((await call('POST', { messages: [{ who: 'ai', text: 'x' }] })).status, 400); });
 test('sends a strict schema, zero-data-retention routing, and the key only in the header', async () => {
   let seen; await withFetch(async (url, init) => { seen = { url, init, body: JSON.parse(init.body) }; return { ok: true, json: async () => ({ choices: [{ message: { content: '{"fever":true}' } }] }) }; }, async () => {

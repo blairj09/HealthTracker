@@ -30,11 +30,11 @@ and 911 messages, and the refusal to give advice. The model's output is validate
 strings) and its sentence is dropped if it contains numbers or advice words. Emergency terms from the model can only add to
 the code's own list.
 
-Setup (Vercel project `healthtracker`, Preview environment only): add `OPENROUTER_API_KEY`; optionally `DEMO_ACCESS_CODE`
-(visitors must type it) and `OPENROUTER_MODEL` (default `anthropic/claude-sonnet-5.6`). Create the key with a small credit limit.
+Setup (Vercel project `healthtracker`, Preview environment only): add `OPENROUTER_API_KEY` and `DEMO_ACCESS_CODE`
+(both required, visitors must type the code; the function stays off without it because this project's previews are public) and optionally `OPENROUTER_MODEL` (default `anthropic/claude-sonnet-5.6`). Create the key with a small credit limit.
 
 Limits in the function: 600 characters per message, 14 messages of context, 400 output tokens, 30 requests per IP per 10
-minutes and 400 per day per server instance (best effort, memory only), 15 second timeout.
+minutes (wrong access codes count) and 400 per day per server instance (best effort, memory only), 15 second timeout.
 
 Real patients: not with this setup. OpenRouter's current data processing agreement treats protected health information as
 prohibited unless a business associate agreement is in effect, and I found no BAA offered on OpenRouter's public pages.
