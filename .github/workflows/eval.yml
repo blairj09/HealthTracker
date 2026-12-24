@@ -1,0 +1,31 @@
+name: Model eval
+# Manual only. Runs the voice check-in model eval against OpenRouter with made-up patients.
+# Needs a repository secret OPENROUTER_EVAL_KEY: a separate OpenRouter key with a small credit limit (about $5).
+on:
+  workflow_dispatch:
+    inputs:
+      models: { description: 'Comma-separated OpenRouter model ids (blank = all in eval/models.json)', required: false, default: '' }
+      repeat: { description: 'Passes per scenario', required: false, default: '3' }
+permissions:
+  contents: read
+concurrency: model-eval
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Cost estimate
+        env: { MODELS: '${{ inputs.models }}', REPEAT: '${{ inputs.repeat }}' }
+        run: node eval/run.js --estimate --repeat "$REPEAT" ${MODELS:+--models "$MODELS"}
+      - name: Run eval
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_EVAL_KEY }}
+          MODELS: ${{ inputs.models }}
+          REPEAT: ${{ inputs.repeat }}
+        run: node eval/run.js --repeat "$REPEAT" --all ${MODELS:+--models "$MODELS"}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: eval-results, path: eval/results/ }
