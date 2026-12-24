@@ -63,3 +63,29 @@ test('backup nudge needs history and goes quiet after a backup', () => {
   for (let i = 0; i < 3; i++) S.addResponse(id, { fatigue: i }, null);
   assert.equal(S.needsBackup(), true); S.markBackedUp(); assert.equal(S.needsBackup(), false);
 });
+
+const Legacy = require('../core/legacy.js');
+test('old app CSV (with commas, quotes and line breaks in notes) imports once and keeps every field', () => {
+  fresh();
+  const csv = 'timestamp,fatigue_1to5,fever,temp_f,on_meds,hr_bpm,note\n' +
+    '2026-11-02T15:04:05.000Z,3,0,,1,72,"tired, a bit ""off"""\n' +
+    '2026-11-03T15:04:05.000Z,5,1,101.2,0,,"line one\nline two"\n' +
+    'bad,9,0,,1,,x\n';
+  const { entries, skipped } = Legacy.parseLegacy(csv);
+  assert.equal(entries.length, 2); assert.equal(skipped, 1);
+  assert.equal(entries[0].note, 'tired, a bit "off"'); assert.equal(entries[1].note, 'line one\nline two');
+  assert.deepEqual(S.importLegacy(entries), { added: 2, skipped: 0 });
+  assert.deepEqual(S.importLegacy(entries), { added: 0, skipped: 2 });
+  const rs = S.responses(); assert.equal(rs.length, 2);
+  assert.deepEqual(rs[0].answers, { fatigue: 3, fever: false, meds: 'on', hr: 72 });
+  assert.deepEqual(rs[1].answers, { fatigue: 5, fever: true, meds: 'break', temp: 101.2 });
+  assert.ok(S.mySets().some(s => s.id === 'set-legacy'));
+  const b = JSON.parse(JSON.stringify(S.exportBackup())); S.reset(); S.importBackup(b); assert.equal(S.responses().length, 2);
+});
+test('older CSV without a heart rate column, and the Google Sheet layout, both import', () => {
+  const old = Legacy.parseLegacy('timestamp,fatigue_1to5,fever,temp_f,on_meds,note\n2026-10-01T10:00:00Z,2,0,,1,ok\n');
+  assert.equal(old.entries[0].hr, null); assert.equal(old.entries[0].note, 'ok');
+  const sheet = Legacy.parseLegacy('Date,Time,Fatigue (1-5),Fever,Temp (F),On meds,Heart rate (bpm),Note\n2026-10-02,08:30,4,Yes,100.5,Off,88,rough\n');
+  const e = sheet.entries[0]; assert.equal(e.fever, true); assert.equal(e.onMeds, false); assert.equal(e.hr, 88); assert.equal(e.temp, 100.5);
+  assert.throws(() => Legacy.parseLegacy('a,b\n1,2'), /not a HealthTracker export/);
+});

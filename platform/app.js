@@ -244,7 +244,7 @@ function viewSettings() {
     <h2>Put HowNow on your home screen</h2><div class="card">${installNote()}</div>
     <h2>Your data</h2><p class="hint">Kept only on this phone. If you clear your browser data or lose the phone, it is gone, so save a backup now and then. You can send a summary to your doctor from the Doctor tab.</p>
     <p class="hint">${st.lastBackup ? 'Last backup: ' + new Date(st.lastBackup).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' }) + '.' : 'You have not saved a backup yet.'}</p>
-    <div class="stack"><button class="btn secondary" id="bk">Save a backup file</button><button class="btn secondary" id="rs">Restore from a backup</button></div><input id="rsf" type="file" accept="application/json,.json" hidden>
+    <div class="stack"><button class="btn secondary" id="bk">Save a backup file</button><button class="btn secondary" id="rs">Restore from a backup</button><button class="btn secondary" id="old">Bring in history from the old app</button></div><input id="rsf" type="file" accept="application/json,.json" hidden><input id="oldf" type="file" accept=".csv,text/csv" hidden>
     <div id="wipebox" style="margin-top:var(--s4)"><button class="btn danger" id="wipe">Delete all my data</button></div>
     <p class="hint" style="margin-top:var(--s6)">HowNow Care · version 0.1 preview</p></div>`;
   $('#back').onclick = () => go('#/today'); $('#nm').onchange = e => S.setProfile({ name: e.target.value.trim() });
@@ -266,6 +266,15 @@ function viewSettings() {
   $('#rsf').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try { const n = S.importBackup(JSON.parse(await f.text())); applySize(); go('#/today'); toast(`Restored ${n} check-in${n === 1 ? '' : 's'}.`); } catch (err) { toast(err instanceof SyntaxError ? 'That file is not a HowNow backup.' : err.message); }
+  };
+  $('#old').onclick = () => $('#oldf').click();
+  $('#oldf').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const { entries, skipped } = Legacy.parseLegacy(await f.text()); if (!entries.length) throw new Error('No check-ins were found in that file.');
+      const r = S.importLegacy(entries); go('#/today');
+      toast(r.added ? `Brought in ${r.added} check-in${r.added === 1 ? '' : 's'}.${r.skipped + skipped ? ` ${r.skipped + skipped} skipped.` : ''}` : 'Those check-ins were already here.');
+    } catch (err) { toast(err.message); }
   };
   // Irreversible step: the safe choice is the big filled button, the risky one is outlined.
   $('#wipe').onclick = () => { $('#wipebox').innerHTML = `<div class="card"><b>Delete everything?</b><p style="margin:var(--s2) 0 var(--s4)">Every check-in will be removed, and you will be disconnected from your care team. This cannot be undone.</p><div class="stack"><button class="btn" id="keep">Keep my history</button><button class="btn danger" id="del">Delete all my history</button></div></div>`; $('#keep').onclick = viewSettings; $('#del').onclick = () => { S.reset(); applySize(); go('#/today'); }; };
