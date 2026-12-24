@@ -1,5 +1,5 @@
 {
-  "buildCommand": "rm -rf app && cp -R ../platform app",
+  "buildCommand": "rm -rf app && cp -R ../platform app && rm -rf app/test",
   "outputDirectory": ".",
   "cleanUrls": true,
   "headers": [

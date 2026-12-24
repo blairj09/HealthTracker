@@ -47,3 +47,19 @@ test('sample patients produce flags and varied adherence', () => {
   assert.equal(r.length, 3);
   assert.ok(r.find(x => x.id === 'sp2').adherence < r.find(x => x.id === 'sp1').adherence);
 });
+
+test('backup round-trips and rejects other files', () => {
+  fresh();
+  S.addResponse(S.mySets()[0].id, { fatigue: 4 }, 'hi');
+  const b = JSON.parse(JSON.stringify(S.exportBackup()));
+  S.reset(); assert.equal(S.responses().length, 0);
+  assert.equal(S.importBackup(b), 1); assert.equal(S.responses()[0].note, 'hi');
+  assert.throws(() => S.importBackup({ app: 'other' }), /not a HowNow backup/);
+  assert.throws(() => S.importBackup(null), /not a HowNow backup/);
+});
+test('backup nudge needs history and goes quiet after a backup', () => {
+  fresh(); const id = S.mySets()[0].id;
+  assert.equal(S.needsBackup(NOW), false);
+  for (let i = 0; i < 3; i++) S.addResponse(id, { fatigue: i }, null);
+  assert.equal(S.needsBackup(), true); S.markBackedUp(); assert.equal(S.needsBackup(), false);
+});
