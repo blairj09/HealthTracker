@@ -24,3 +24,7 @@ Or run the **Model eval** workflow in GitHub Actions (Actions tab, Run workflow)
 ## Editing
 
 Add a scenario to `scenarios.js` whenever a new failure shows up in the demo. Candidates and their price and HIPAA-route notes live in `models.json`. The HIPAA column is a starting point to verify with each vendor, not legal advice, and OpenRouter itself offers no BAA, so a real deployment would call the vendor or a cloud host directly.
+
+## Starting a run from a branch
+
+Edit `eval/run-request.json` (`models`: comma-separated ids or empty for all, `repeat`: passes) and push to `claude/project-thread-u5ksy4`. The workflow starts, runs the eval, and posts the report as a comment on PR 17. This exists because GitHub shows "Run workflow" only once the workflow file is on the default branch. Only people with write access can push, and fork PRs never get the secret.

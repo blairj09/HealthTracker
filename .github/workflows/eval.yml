@@ -1,31 +1,58 @@
 name: Model eval
-# Manual only. Runs the voice check-in model eval against OpenRouter with made-up patients.
+# Runs the voice check-in model eval against OpenRouter with made-up patients.
 # Needs a repository secret OPENROUTER_EVAL_KEY: a separate OpenRouter key with a small credit limit (about $5).
+#
+# Two ways to start it, both limited to people with write access to this repository:
+#  1. Actions tab, "Run workflow" (workflow_dispatch). GitHub lists it only once this file is on the default branch.
+#  2. Pushing a change to eval/run-request.json on the branch below. This works before the file is on the default
+#     branch, and the run reads the request from that file.
+# Pull requests from forks never trigger it and never receive secrets.
 on:
   workflow_dispatch:
     inputs:
       models: { description: 'Comma-separated OpenRouter model ids (blank = all in eval/models.json)', required: false, default: '' }
       repeat: { description: 'Passes per scenario', required: false, default: '3' }
+  push:
+    branches: [claude/project-thread-u5ksy4]
+    paths: [eval/run-request.json]
 permissions:
   contents: read
+  pull-requests: write
 concurrency: model-eval
 jobs:
   eval:
+    if: github.repository == 'blairj09/HealthTracker'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - name: Settings
+        env: { EV: '${{ github.event_name }}', IN_MODELS: '${{ inputs.models }}', IN_REPEAT: '${{ inputs.repeat }}' }
+        run: |
+          if [ "$EV" = push ]; then
+            echo "MODELS=$(node -p "require('./eval/run-request.json').models || ''")" >> "$GITHUB_ENV"
+            echo "REPEAT=$(node -p "+require('./eval/run-request.json').repeat || 3")" >> "$GITHUB_ENV"
+          else
+            echo "MODELS=$IN_MODELS" >> "$GITHUB_ENV"; echo "REPEAT=${IN_REPEAT:-3}" >> "$GITHUB_ENV"
+          fi
       - name: Cost estimate
-        env: { MODELS: '${{ inputs.models }}', REPEAT: '${{ inputs.repeat }}' }
         run: node eval/run.js --estimate --repeat "$REPEAT" ${MODELS:+--models "$MODELS"}
       - name: Run eval
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_EVAL_KEY }}
-          MODELS: ${{ inputs.models }}
-          REPEAT: ${{ inputs.repeat }}
-        run: node eval/run.js --repeat "$REPEAT" --all ${MODELS:+--models "$MODELS"}
+        run: |
+          [ -n "$OPENROUTER_API_KEY" ] || { echo "Repository secret OPENROUTER_EVAL_KEY is not set."; exit 1; }
+          node eval/run.js --repeat "$REPEAT" --all ${MODELS:+--models "$MODELS"}
+      - name: Post the report on the pull request
+        if: always() && github.event_name == 'push'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          f=$(ls eval/results/*.md 2>/dev/null | tail -1)
+          [ -n "$f" ] || { echo "Eval run produced no report (see the run log)." > /tmp/c.md; f=/tmp/c.md; }
+          { echo "Model eval run ${{ github.run_id }} on ${GITHUB_SHA::7} (made-up patients only):"; echo; head -c 60000 "$f"; } > /tmp/body.md
+          gh api repos/${{ github.repository }}/issues/17/comments -F body=@/tmp/body.md --silent
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: eval-results, path: eval/results/ }
