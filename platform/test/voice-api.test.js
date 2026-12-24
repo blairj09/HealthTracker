@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert');
-const handler = require('../../api/voice-chat.js');
+const handler = require('../../site/api/voice-chat.js');
 const call = async (method, body, env = {}, headers = {}) => {
   const old = { ...process.env }; Object.assign(process.env, { OPENROUTER_API_KEY: 'test-key', VERCEL_ENV: 'preview', DEMO_ACCESS_CODE: 'sesame' }, env); for (const k of Object.keys(env)) if (env[k] === undefined) delete process.env[k];
   const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(t) { this.body = t; } };

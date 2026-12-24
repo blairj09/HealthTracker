@@ -58,7 +58,7 @@
   // AI mode: the page asks /api/voice-chat (a preview-only server function that calls OpenRouter).
   // If it is missing, refuses, or fails, the scripted engine answers instead, so the demo always works.
   const ai = { on: false, needsCode: false, code: sessionStorage.getItem('demoCode') || '', model: '', busy: false, note: '' };
-  const apiUrl = () => location.pathname.replace(/platform\/voice-demo\/.*$/, '') + 'api/voice-chat';
+  const apiUrl = () => location.pathname.replace(/(platform|app)\/voice-demo\/.*$/, '') + 'api/voice-chat';
   fetch(apiUrl(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.enabled) { Object.assign(ai, { on: true, needsCode: j.needsCode, model: j.model }); patient(); } }).catch(() => {});
   async function askAI(text) {
     const s = sess.state, body = { messages: s.transcript.concat([{ who: 'patient', text }]).slice(-14), facts: s.facts, pending: s.pending ? { ask: s.pending.ask } : null };

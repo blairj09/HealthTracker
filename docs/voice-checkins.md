@@ -1,7 +1,7 @@
 # Voice check-ins (demo)
 
 `platform/voice-demo/` is a clickable demo of AI-assisted voice check-ins, using sample data only.
-Open `platform/voice-demo/index.html` through any static server.
+Open `platform/voice-demo/index.html` through any static server. On hownow-care previews it is at `/app/voice-demo/`; the production build removes it.
 
 What it shows: a patient answers in their own words; the app records structured answers, asks the clinic's scripted
 follow-ups (a fever leads to temperature, start time, chills, other symptoms, medicine); the patient reviews and
@@ -20,7 +20,7 @@ patient-facing triage, state rules on recording and AI disclosure, and who watch
 
 ## AI mode (OpenRouter, preview only)
 
-`api/voice-chat.js` is a Vercel function that lets the demo understand free speech through OpenRouter. It only runs on
+`site/api/voice-chat.js` is a Vercel function (project `hownow-care`, root directory `site`) that lets the demo understand free speech through OpenRouter. It only runs on
 non-production deployments with `OPENROUTER_API_KEY` set; on production it returns 404, so the daily-use app is unaffected.
 If it is missing, slow, rate limited or wrong, the page falls back to the scripted engine.
 
@@ -30,7 +30,7 @@ and 911 messages, and the refusal to give advice. The model's output is validate
 strings) and its sentence is dropped if it contains numbers or advice words. Emergency terms from the model can only add to
 the code's own list.
 
-Setup (Vercel project `healthtracker`, Preview environment only): add `OPENROUTER_API_KEY` and `DEMO_ACCESS_CODE`
+Setup (Vercel project `hownow-care`, Preview environment only): add `OPENROUTER_API_KEY` and `DEMO_ACCESS_CODE`
 (both required, visitors must type the code; the function stays off without it because this project's previews are public) and optionally `OPENROUTER_MODEL` (default `anthropic/claude-sonnet-5.6`). Create the key with a small credit limit.
 
 Limits in the function: 600 characters per message, 14 messages of context, 400 output tokens, 30 requests per IP per 10
