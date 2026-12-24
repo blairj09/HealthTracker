@@ -37,3 +37,6 @@ Screenshots of the real app with sample data are in [`mockups/`](mockups/).
 
 ## Doctor-patient platform (preview)
 A reimagined version with a patient-first experience and a doctor workspace lives in [`platform/`](platform/) (open `platform/index.html`; doctor preview at `#/pro`). See [docs/platform.md](docs/platform.md) and [docs/pricing.md](docs/pricing.md). The app above is unchanged.
+
+## Marketing site (hownow.care)
+The homepage lives in [`site/`](site/) (plain HTML and CSS, no build step except copying the app in). Deploy it as its own Vercel project with root directory `site`; `site/vercel.json` copies `platform/` to `/app/` at build time, so the homepage's "Try it" buttons work. Preview locally by opening `site/index.html`.
