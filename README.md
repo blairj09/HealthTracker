@@ -34,3 +34,6 @@ Screenshots of the real app with sample data are in [`mockups/`](mockups/).
 
 ## Tests
 `node --test` runs the stats helpers.
+
+## Doctor-patient platform (preview)
+A reimagined version with a patient-first experience and a doctor workspace lives in [`platform/`](platform/) (open `platform/index.html`; doctor preview at `#/pro`). See [docs/platform.md](docs/platform.md) and [docs/pricing.md](docs/pricing.md). The app above is unchanged.
