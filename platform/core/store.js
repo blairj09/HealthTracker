@@ -3,7 +3,7 @@
 // The Supabase schema in /supabase mirrors these shapes (sets, versions, responses, links, invites, log).
 (function (root) {
   const P = root.Policy || require('./policy.js'), L = root.Library || require('./library.js');
-  const KEY = 'ht-platform-v1', DEMO = 'demo-practice', DAY = P.DAY;
+  const KEY = 'ht-platform-v1', LEGACY = 'set-legacy', DEMO = 'demo-practice', DAY = P.DAY;
   const uid = () => (root.crypto?.randomUUID ? root.crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
   const lib = k => L.LIBRARY.find(x => x.key === k);
   let db, storage = root.localStorage;
@@ -59,6 +59,30 @@
       const d = b && b.app === 'hownow-care' ? b.data : null;
       if (!d || d.v !== 1 || !['sets', 'versions', 'responses', 'links', 'invites', 'log'].every(k => Array.isArray(d[k])) || !d.profile || !d.settings) throw new Error('That file is not a HowNow backup.');
       db = structuredClone(d); S.save(); return db.responses.length;
+    },
+    // Brings in check-ins from the original HealthTracker app (see core/legacy.js). They land in their own personal
+    // set that keeps every old field, so trends and the doctor summary read them like any other check-in.
+    // Safe to run twice: an entry already present at the same moment is skipped.
+    importLegacy(entries) {
+      let s = db.sets.find(x => x.id === LEGACY);
+      if (!s) {
+        const m = mkSet('Earlier check-ins', { perDay: 1 }, [
+          { id: 'fatigue', short: 'Tiredness', type: 'scale5', prompt: 'How tired do you feel right now?', emoji: true, labels: ['Not at all', 'A little', 'Some', 'Very', 'Wiped out'], alertAt: 5 },
+          { id: 'fever', short: 'Fever', type: 'yesno', prompt: 'Do you have a fever?', alertAt: true },
+          { id: 'temp', short: 'Temperature', type: 'number', prompt: 'Temperature', unit: '°F', min: 90, max: 110, step: 0.1, def: 98.6, normal: [95, 102], optional: true },
+          { id: 'hr', short: 'Heart rate', type: 'number', prompt: 'Heart rate', unit: 'bpm', min: 30, max: 220, def: 70, normal: [40, 130], optional: true },
+          { id: 'meds', short: 'Treatment', type: 'choice', prompt: 'Treatment right now', options: [{ v: 'on', label: 'On treatment' }, { v: 'break', label: 'On a break' }] },
+        ], { id: LEGACY, vid: LEGACY + '-v1' });
+        db.sets.push(s = m.set); db.versions.push(m.ver);
+      }
+      const have = new Set(db.responses.filter(r => r.set_id === LEGACY).map(r => r.ts)); let added = 0, skipped = 0;
+      for (const e of entries) {
+        if (have.has(e.ts)) { skipped++; continue; }
+        const answers = { fatigue: e.fatigue, fever: !!e.fever, meds: e.onMeds === false ? 'break' : 'on' };
+        if (e.temp != null) answers.temp = e.temp; if (e.hr != null) answers.hr = e.hr;
+        S.addResponse(s.id, answers, e.note, e.ts); have.add(e.ts); added++;
+      }
+      return { added, skipped };
     },
     markBackedUp(ts = Date.now()) { db.settings.lastBackup = ts; S.save(); },
     // True when there is history worth protecting and no backup in the last 14 days.
