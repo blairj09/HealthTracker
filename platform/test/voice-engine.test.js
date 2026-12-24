@@ -90,3 +90,31 @@ test('an explicit none still records zero, and a stated number from the model is
   s.say('No pain at all, and my nausea is a 4', { pain: 0, nausea: 4, fatigue: 8, fever: null, other_symptoms: [], emergency_terms: [] });
   assert.equal(s.state.facts.pain, 0); assert.equal(s.state.facts.nausea, 4); assert.equal(s.state.facts.fatigue, undefined);
 });
+// Fixed urgent rules: these must hold with no model at all.
+const kind = (text, ai) => { const s = E.createSession(); s.start(); const r = s.say(text, ai); return { kinds: r.urgent.map(u => u.kind), s }; };
+test('denied symptoms do not send the patient to 911', () => {
+  for (const t of ['No chest pain and no trouble breathing today', 'I have no chest pain or trouble breathing', 'Denies chest pain, no shortness of breath', 'I have not had any fainting or confusion',
+    'My mother had chest pain last year but I am fine today', 'No fever, no chills, no bleeding'])
+    assert.deepEqual(kind(t).kinds.filter(k => k === 'emergency'), [], t);
+});
+test('a real emergency is never hidden by a denial elsewhere in the sentence', () => {
+  for (const t of ['No fever but I have chest pain', 'No fever, chest pain since lunch', 'I do not have a fever and my chest hurts', 'I have no cough but I cannot catch my breath',
+    "I don't think I can breathe", 'No chest pain earlier, but now I have a tight pressure in my chest', 'My wife says I keep asking the same thing', 'Mostly okay. Oh and my chest has been hurting since lunch and I feel sweaty'])
+    assert.ok(kind(t).kinds.includes('emergency'), t);
+});
+test('widened emergency wording is caught by the rules alone', () => {
+  for (const t of ['I have a tight pressure in my chest, like an elephant is sitting on me', 'I do not know what day it is', 'I feel faint and my chest hurts', 'I passed out in the kitchen', "My nose won't stop bleeding, I soaked three towels", 'I have been throwing up blood', 'I am so confused today'])
+    assert.ok(kind(t).kinds.includes('emergency'), t);
+});
+test('a model cannot raise an alarm from a denied phrase, but can still add a real one', () => {
+  assert.deepEqual(kind('No chest pain and no trouble breathing today', { emergency_terms: ['chest pain', 'trouble breathing'] }).kinds, []);
+  assert.ok(kind('No chest pain but my left arm is crushing', { emergency_terms: ['arm'] }).kinds.includes('emergency'), 'term not in a denied phrase stands');
+  assert.ok(kind('No fever but I have chest pain', { emergency_terms: ['chest pain'] }).kinds.includes('emergency'));
+});
+test('numbers beside other measurements are not temperatures', () => {
+  for (const t of ['My heart rate was 96', 'I took 100 mg of ibuprofen', 'pulse 98 this morning', 'my oxygen was 97 on the watch', 'I weigh 99 pounds now', 'I took 2 Tylenol at 8 and my heart rate was 96 on the watch']) {
+    const { s } = kind(t, { temp_f: 96, fever: true }); assert.equal(s.state.facts.temp, undefined, t); assert.equal(s.state.facts.fever, undefined, t);
+  }
+  const ok = kind('my thermometer said 101.3 this morning').s; assert.equal(ok.state.facts.temp, 101.3);
+  assert.equal(kind('I had a fever of 100.9').s.state.facts.temp, 100.9);
+});

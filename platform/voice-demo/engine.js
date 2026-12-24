@@ -30,12 +30,50 @@
       t.match(/\b(?:this morning|last night|yesterday|tonight|today)\b/) || t.match(/\b\w+ (?:hours?|days?) ago\b/) || t.match(/\ball (?:day|night)\b/);
     return m ? m[0].replace(/^for /, '').trim() : null;
   }
+  // A reading counts as a temperature unless it sits next to another measurement (heart rate, pulse, weight, a dose).
   function temperature(t) {
-    const m = t.match(/\b(9[5-9]|10[0-9])(?:\.(\d))?\b\s*(?:degrees|°|f\b)?/);
-    if (!m) return null; const v = +(m[1] + (m[2] ? '.' + m[2] : '')); return v >= 95 && v <= 109 ? v : null;
+    const re = /\b(9[5-9]|10[0-9])(?:\.(\d))?\b\s*(?:degrees|°|f\b)?/g; let m;
+    while ((m = re.exec(t))) {
+      const v = +(m[1] + (m[2] ? '.' + m[2] : '')); if (v < 95 || v > 109) continue;
+      const before = t.slice(Math.max(0, m.index - 28), m.index), after = t.slice(m.index + m[0].length, m.index + m[0].length + 12);
+      if (/heart ?rate|pulse|bpm|beats|oxygen|o2|sat(?:uration|s)?|weigh|blood pressure|\bbp\b|sugar|glucose|systolic|diastolic/.test(before)) continue;
+      if (/^\s*(?:bpm|beats|mg|mcg|ml|lbs?|pounds?|%|percent|mmhg|mm|units?|pounds)/.test(after)) continue;
+      return v;
+    }
+    return null;
   }
   const OTHER = [['cough', /\bcough/], ['sore throat', /sore throat/], ['diarrhea', /diarrh/], ['vomiting', /vomit|throwing up|threw up/], ['chills', /chills|shiver/], ['dizziness', /dizz|lightheaded/], ['mouth sores', /mouth sore|sores in my mouth/], ['rash', /\brash\b/], ['body aches', /body aches?|aches all over/], ['burning when urinating', /burning.*(?:urin|pee)/], ['headache', /headache/]];
-  const RED = [['chest pain', /chest pain|pain in my chest|chest (?:is )?tight/], ['trouble breathing', /can'?t breathe|can'?t catch my breath|struggling to breathe|gasping/], ['fainting', /fainted|passed out|blacked out/], ['bleeding', /won'?t stop bleeding|bleeding (?:a lot|heavily)|coughing up blood|blood in (?:my )?(?:stool|urine)/], ['confusion', /confused|can'?t think straight|not making sense/]];
+  const RED = [
+    ['chest pain', /chest (?:pain|pressure|tightness|discomfort)|(?:pain|pressure|tightness|discomfort|squeezing|crushing|heaviness) (?:in|on|across) (?:my |the )?chest|chest (?:is |feels |feel |has been |keeps |was )?(?:hurt\w*|tight|heavy|aching|burning|squeez\w*|crush\w*)|my chest hurts|elephant (?:is )?sitting on/],
+    ['trouble breathing', /can'?t breathe|cannot breathe|(?:don'?t|do not) think i can breathe|(?:not|un)able to breathe|can'?t seem to breathe|can'?t catch my breath|cannot catch my breath|can'?t get (?:enough )?air|struggling to breathe|gasping|trouble breathing|difficulty breathing|hard to breathe at rest|short of breath at rest|breathless at rest/],
+    ['fainting', /faint\w*|passed out|blacked out|collapsed|lost consciousness|pass out/],
+    ['bleeding', /won'?t stop bleeding|bleeding (?:a lot|heavily|badly)|soaked (?:through )?(?:\w+ )?(?:pads?|towels?|bandages?)|coughing up blood|(?:vomiting|throwing up|vomited|threw up) blood|blood in (?:my )?(?:stool|urine)|black (?:tarry )?stools?/],
+    ['confusion', /confused|disoriented|can'?t think straight|not making sense|(?:don'?t|do not|doesn'?t|does not) know (?:what day|where (?:i am|he is)|what year|who)|keep asking the same|asking the same (?:thing|question)|can'?t remember (?:where|what day)/],
+  ];
+  // Words that mean "no" directly before a symptom, and clause breaks that end a negation. When unsure, escalate.
+  const NEGATES = /\b(?:no|not|never|without|denies|nothing|none|haven'?t had|hasn'?t had|hadn'?t had|don'?t have|doesn'?t have|didn'?t have|free of)\b/;
+  const RELATIVE = /\b(?:mother|father|mom|dad|wife|husband|sister|brother|friend|neighbou?r|son|daughter|grandmother|grandfather|uncle|aunt|coworker)\b/;
+  const SELFREF = /\b(?:i|i'?m|i'?ve|me|myself)\b|my chest|my heart/;
+  const clauses = t => t.split(/[.;!?,]|\b(?:but|however|although|though|except|and|then|also)\b/).map(c => c.trim()).filter(Boolean);
+  // True when the match at `idx` in one clause is denied ("no chest pain") or about someone else ("my mother had chest pain").
+  function ruledOut(clause, idx) {
+    const words = clause.slice(0, idx).trim().split(/\s+/);
+    // "no chest pain or trouble breathing": a denial carries across "or".
+    const pre = words.slice(/^(?:or|nor)$/.test(words[words.length - 1]) ? -6 : -3).join(' ');
+    if (NEGATES.test(pre)) return true;
+    return RELATIVE.test(clause.slice(0, idx)) && !SELFREF.test(clause);
+  }
+  function redHits(t) {
+    const hits = [];
+    for (const c of clauses(t)) for (const [n, re] of RED) { const m = re.exec(c); if (m && !ruledOut(c, m.index) && !hits.includes(n)) hits.push(n); }
+    return hits;
+  }
+  // A term the model copied from the patient's words is kept unless every place it appears is denied or about someone else.
+  function modelTermStands(t, term) {
+    let found = false;
+    for (const c of clauses(t)) { const i = c.indexOf(term); if (i >= 0) { found = true; if (!ruledOut(c, i)) return true; } }
+    return !found;
+  }
 
   // Pull everything we can from one thing the patient said. `pending` is the question we just asked.
   function extract(text, pending) {
@@ -61,7 +99,7 @@
     const vm = t.match(/(?:threw up|throwing up|vomit\w*)(?: (once|twice|three times|\w+ times))?/);
     if (vm) { out.other = out.other.filter(o => o !== 'vomiting'); out.other.push(vm[1] ? 'vomiting ' + vm[1] : 'vomiting'); }
     for (const [k, name, re] of [['nausea', 'nausea', /nause|queasy|sick to my stomach/], ['fatigue', 'tiredness', /exhausted|wiped out|\btired\b|worn out|fatigue|no energy|can'?t get out of bed/], ['breath', 'short of breath', /short of breath|out of breath|winded|hard to breathe|breathless/]]) if (re.test(t) && out.found[k] !== 0 && !/\bno (?:nausea|fatigue)|not (?:nauseous|tired|short of breath)/.test(t)) out.other.push(name);
-    for (const [n, re] of RED) if (re.test(t)) out.red.push(n);
+    out.red.push(...redHits(t));
     if (pending) {
       if (pending.type === 'yesno' && !(pending.key in out.found)) { if (no(t)) set(pending.key, false); else if (yes(t) || /^\s*(ok|okay)\b/.test(t)) set(pending.key, true); }
       if (pending.key === 'otherAsk') { if (no(t) && !out.other.length) out.noOther = true; }
@@ -149,10 +187,11 @@
       if (ai) {
         // The model may add or refine what the patient reported. Emergency words from either source count.
         // A score or temperature from the model counts only if the patient actually said that number.
-        const low = String(text).toLowerCase(), said = v => new RegExp('\\b' + v + '\\b').test(low) || Object.keys(NUMW).some(w => NUMW[w] === v && new RegExp('\\b' + w + '\\b').test(low));
+        const low = lower(text), said = v => new RegExp('\\b' + v + '\\b').test(low) || Object.keys(NUMW).some(w => NUMW[w] === v && new RegExp('\\b' + w + '\\b').test(low));
         for (const k of ['pain', 'nausea', 'fatigue', 'breath']) if (k in ai.found && x.found[k] == null && !said(ai.found[k])) delete ai.found[k];
-        if ('temp' in ai.found && !said(Math.floor(ai.found.temp))) { delete ai.found.temp; if (x.found.fever == null) delete ai.found.fever; }
+        if ('temp' in ai.found && x.found.temp == null && !(said(Math.floor(ai.found.temp)) && /temp|thermometer|fever|degree|°|\bf\b/.test(low))) { delete ai.found.temp; if (x.found.fever == null) delete ai.found.fever; }
         Object.assign(x.found, ai.found); for (const o of ai.other) if (!x.other.includes(o)) x.other.push(o);
+        ai.red = ai.red.filter(term => modelTermStands(low, term.toLowerCase()));
         if (ai.red.length) x.red = x.red.concat(ai.red.map(r => r.toLowerCase())).filter((v, i, a) => a.indexOf(v) === i);
         if (ai.question) { s.questions = (s.questions || []).concat(ai.question); }
       }
