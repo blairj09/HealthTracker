@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>HowNow Care · voice check-in demo</title>
+<link rel="icon" href="../icons/hownow-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="banner" role="note"><b>Demo with sample data.</b> The conversation is scripted, no AI model is running, and nothing you type leaves this page. Please do not enter real health information.</div>
+<div class="tabs2" role="tablist" aria-label="View"><button role="tab" id="t-patient" aria-selected="true">Patient</button><button role="tab" id="t-care" aria-selected="false">Care team <span class="dot hidden" id="dot"></span></button></div>
+<main class="split">
+  <section id="patient" class="pane" aria-label="Patient view"></section>
+  <section id="care" class="pane" aria-label="Care team view"></section>
+</main>
+<script src="engine.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>
