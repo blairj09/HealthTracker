@@ -35,7 +35,7 @@ function viewWelcome() {
     <p class="sub">HowNow Care is a calm way to check in each day, see how you are doing over time, and share a clear summary with your doctor. Your answers stay on this phone.</p>
     <label class="f" for="nm" style="margin-top:0">What should we call you? <span class="hint">(optional)</span></label><input id="nm" type="text" autocomplete="given-name" enterkeyhint="go">
     <div style="height:var(--s5)"></div><button class="btn" id="go">Start my first check-in</button>
-    <p class="hint" style="margin-top:var(--s5)">HowNow Care tracks and shares. It does not give medical advice. In an emergency, call your local emergency number.</p></div>`;
+    <p class="hint" style="margin-top:var(--s5)">HowNow Care tracks and shares. It does not give medical advice, and nobody sees your answers as you enter them. If you feel unwell, call your care team. In an emergency, call 911 or your local emergency number. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p></div>`;
   const start = () => { S.setProfile({ name: $('#nm').value.trim(), onboarded: true }); startFlow(S.mySets()[0].id); };
   $('#go').onclick = start; $('#nm').onkeydown = e => e.key === 'Enter' && start();
 }
@@ -245,6 +245,7 @@ function viewSettings() {
     <h2>Your data</h2><p class="hint">Kept only on this phone. If you clear your browser data or lose the phone, it is gone, so save a backup now and then. You can send a summary to your doctor from the Doctor tab.</p>
     <p class="hint">${st.lastBackup ? 'Last backup: ' + new Date(st.lastBackup).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' }) + '.' : 'You have not saved a backup yet.'}</p>
     <div class="stack"><button class="btn secondary" id="bk">Save a backup file</button><button class="btn secondary" id="rs">Restore from a backup</button></div><input id="rsf" type="file" accept="application/json,.json" hidden>
+    <p class="hint"><a href="/privacy">Privacy policy</a> · <a href="/health-data">Health data notice</a> · <a href="/terms">Terms of use</a></p><p class="hint">HowNow Care does not give medical advice, and nobody sees your answers as you enter them. If you feel unwell, call your care team. In an emergency, call 911 or your local emergency number.</p>
     <div id="wipebox" style="margin-top:var(--s4)"><button class="btn danger" id="wipe">Delete all my data</button></div>
     <p class="hint" style="margin-top:var(--s6)">HowNow Care · version 0.1 preview</p></div>`;
   $('#back').onclick = () => go('#/today'); $('#nm').onchange = e => S.setProfile({ name: e.target.value.trim() });
