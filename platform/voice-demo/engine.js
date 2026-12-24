@@ -51,27 +51,33 @@
     ['confusion', /confused|disoriented|can'?t think straight|not making sense|(?:don'?t|do not|doesn'?t|does not) know (?:what day|where (?:i am|he is)|what year|who)|keep asking the same|asking the same (?:thing|question)|can'?t remember (?:where|what day)/],
   ];
   // Words that mean "no" directly before a symptom, and clause breaks that end a negation. When unsure, escalate.
-  const NEGATES = /\b(?:no|not|never|without|denies|nothing|none|haven'?t had|hasn'?t had|hadn'?t had|don'?t have|doesn'?t have|didn'?t have|free of)\b/;
-  const RELATIVE = /\b(?:mother|father|mom|dad|wife|husband|sister|brother|friend|neighbou?r|son|daughter|grandmother|grandfather|uncle|aunt|coworker)\b/;
+  // A denial counts only when a clear negator sits right before the symptom ("no chest pain", "haven't had any chest pain").
+  // Anything vaguer ("never had it like this", "not just", "could not stop", "no relief from", "not sure if") escalates.
+  const FILLER = '(?:(?:any|new|more|current|recent|real|much|significant|other|further|sudden)\\s+){0,2}';
+  const NEGATOR = new RegExp('\\b(?:no|without|denies|denied|denying|not having|not had|not have|haven\'?t had|hasn\'?t had|haven\'?t been having|don\'?t have|doesn\'?t have|didn\'?t have|do not have|does not have|did not have)\\s+' + FILLER + '$');
+  const RELPAT = /\b(?:mother|father|mom|dad|wife|husband|sister|brother|friend|neighbou?r|son|daughter|grandmother|grandfather|uncle|aunt|coworker)\s+(?:had|has|got|gets|suffered(?: from)?|developed)\s+(?:a |some |severe |bad )?$/;
   const SELFREF = /\b(?:i|i'?m|i'?ve|me|myself)\b|my chest|my heart/;
+  const STILLREAL = /^\s*(?:like (?:this|that|before)|that (?:won'?t|doesn'?t|will not|does not)|which (?:won'?t|doesn'?t))/;
   const clauses = t => t.split(/[.;!?,]|\b(?:but|however|although|though|except|and|then|also)\b/).map(c => c.trim()).filter(Boolean);
-  // True when the match at `idx` in one clause is denied ("no chest pain") or about someone else ("my mother had chest pain").
-  function ruledOut(clause, idx) {
-    const words = clause.slice(0, idx).trim().split(/\s+/);
-    // "no chest pain or trouble breathing": a denial carries across "or".
-    const pre = words.slice(/^(?:or|nor)$/.test(words[words.length - 1]) ? -6 : -3).join(' ');
-    if (NEGATES.test(pre)) return true;
-    return RELATIVE.test(clause.slice(0, idx)) && !SELFREF.test(clause);
+  // True when the match at `idx` (length `len`) in one clause is clearly denied or clearly about someone else.
+  function ruledOut(clause, idx, len) {
+    const pre = clause.slice(0, idx), post = clause.slice(idx + (len || 0));
+    if (STILLREAL.test(post)) return false;
+    if (NEGATOR.test(pre)) return true;
+    // "no chest pain or trouble breathing": the denial carries across "or" / "nor" over one short item.
+    let carry = pre.replace(/\s+(?:or|nor)\s+$/, ' ');
+    if (carry !== pre) { const w = carry.trim().split(/\s+/); for (let n = 1; n <= 4 && n < w.length; n++) if (NEGATOR.test(w.slice(0, w.length - n).join(' ') + ' ')) return true; }
+    return RELPAT.test(pre) && !SELFREF.test(clause);
   }
   function redHits(t) {
     const hits = [];
-    for (const c of clauses(t)) for (const [n, re] of RED) { const m = re.exec(c); if (m && !ruledOut(c, m.index) && !hits.includes(n)) hits.push(n); }
+    for (const c of clauses(t)) for (const [n, re] of RED) { const m = re.exec(c); if (m && !ruledOut(c, m.index, m[0].length) && !hits.includes(n)) hits.push(n); }
     return hits;
   }
   // A term the model copied from the patient's words is kept unless every place it appears is denied or about someone else.
   function modelTermStands(t, term) {
     let found = false;
-    for (const c of clauses(t)) { const i = c.indexOf(term); if (i >= 0) { found = true; if (!ruledOut(c, i)) return true; } }
+    for (const c of clauses(t)) { const i = c.indexOf(term); if (i >= 0) { found = true; if (!ruledOut(c, i, term.length)) return true; } }
     return !found;
   }
 

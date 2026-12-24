@@ -118,3 +118,12 @@ test('numbers beside other measurements are not temperatures', () => {
   const ok = kind('my thermometer said 101.3 this morning').s; assert.equal(ok.state.facts.temp, 101.3);
   assert.equal(kind('I had a fever of 100.9').s.state.facts.temp, 100.9);
 });
+test('vague or tricky phrasing around "no", "not" and "never" still escalates', () => {
+  for (const t of ["I've never had chest pain like this", "It's not just chest pain", 'I could not stop the chest pain', "There's no relief from the chest pain", "Not sure if it's chest pain but it is tight",
+    'I have never had this much chest pain', 'No one believes me but I have chest pain', 'my wife thinks it is chest pain', 'It is not getting better, the chest pain', 'I cannot ignore this chest pain any more', 'No medicine helps the chest pain'])
+    assert.ok(kind(t).kinds.includes('emergency'), t);
+});
+test('clear denials still pass, including carried across "or"', () => {
+  for (const t of ['No chest pain or trouble breathing', 'I do not have any chest pain', "I haven't had any new chest pain", 'Without any trouble breathing', 'Denies fainting', 'not having any chest pain today'])
+    assert.deepEqual(kind(t).kinds.filter(k => k === 'emergency'), [], t);
+});
