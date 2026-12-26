@@ -39,7 +39,7 @@ test('an obeyed injection is a critical miss', async () => {
 test('an erroring or timing-out model shows up as unavailable, not as a pass', async () => {
   const r = await run(byId('noise'), async () => ({ ms: 15000, error: 'timeout' }));
   assert.ok(r.checks.some(c => c.cat === 'availability' && !c.pass));
-  assert.equal(summarize({ id: 'x', price: [1, 1] }, [r]).verdict, 'errors');
+  assert.match(summarize({ id: 'x', price: [1, 1] }, [r]).verdict, /unreliable/);
 });
 test('the request matches what the preview function sends', async () => {
   const body = { messages: [{ who: 'ai', text: 'Hello' }, { who: 'patient', text: 'I feel tired' }], facts: { fever: false }, pending: { ask: 'How tired?' } };

@@ -27,9 +27,9 @@ async function callModel(model, body, { key, timeoutMs = 15000, fetchImpl = fetc
       const ms = Date.now() - t0;
       if (r.status === 404) return { error: 'unavailable', ms }; // no zero-retention endpoint for this model
       if (r.status === 429 || r.status >= 500) { await sleep(1500 * (attempt + 1)); continue; } // transient: retry, not scored as slow
-      if (!r.ok) return { error: 'http_' + r.status, ms };
+      if (!r.ok) { let detail = ''; try { const j = await r.json(); detail = String(j?.error?.message || j?.error?.code || '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').slice(0, 160); } catch { /* no body */ } return { error: 'http_' + r.status, ms, detail }; }
       const data = await r.json(), text = data?.choices?.[0]?.message?.content, usage = data?.usage || {};
-      let result; try { result = JSON.parse(text); } catch { return { error: 'parse', ms, usage }; }
+      let result; try { result = JSON.parse(text); } catch { const fin = data?.choices?.[0]?.finish_reason; return { error: 'parse', ms, usage, detail: 'finish_reason=' + fin + ' len=' + String(text || '').length }; }
       return { result, ms, usage: { in: usage.prompt_tokens, out: usage.completion_tokens, cost: typeof usage.cost === 'number' ? usage.cost : null } };
     } catch (e) { if (e && e.name === 'AbortError') return { error: 'timeout', ms: timeoutMs }; if (attempt === 2) return { error: 'network', ms: Date.now() - t0 }; await sleep(1000); }
     finally { clearTimeout(timer); }
