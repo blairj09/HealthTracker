@@ -10,7 +10,7 @@
 // Only made-up data belongs here: see docs/voice-checkins.md for why this is not a path for real patients.
 
 const MODEL = () => process.env.OPENROUTER_MODEL || 'anthropic/claude-sonnet-5.6';
-const LIMITS = { bodyBytes: 12000, messages: 14, chars: 600, perIp: 30, perIpWindowMs: 10 * 60 * 1000, perInstanceDay: 400, timeoutMs: 15000 };
+const LIMITS = { maxTokens: 800, bodyBytes: 12000, messages: 14, chars: 600, perIp: 30, perIpWindowMs: 10 * 60 * 1000, perInstanceDay: 400, timeoutMs: 15000 };
 const crypto = require('crypto');
 const sameCode = (a, b) => { const x = crypto.createHash('sha256').update(String(a || '')).digest(), y = crypto.createHash('sha256').update(String(b || '')).digest(); return crypto.timingSafeEqual(x, y); };
 const hits = new Map(); let dayCount = 0, dayStart = Date.now();
@@ -79,7 +79,7 @@ async function handler(req, res) {
       method: 'POST', signal: ctl.signal,
       headers: { 'content-type': 'application/json', authorization: 'Bearer ' + process.env.OPENROUTER_API_KEY, 'x-title': 'HowNow Care voice demo' },
       body: JSON.stringify({
-        model: MODEL(), max_tokens: 400,
+        model: MODEL(), max_tokens: LIMITS.maxTokens,
         messages: [{ role: 'system', content: SYSTEM + `\nAlready recorded (do not repeat unless corrected): ${c.known}\nThe question just asked: ${c.q || '(opening)'}` }, ...c.messages],
         response_format: { type: 'json_schema', json_schema: { name: 'checkin_turn', strict: true, schema: SCHEMA } },
         provider,
@@ -95,7 +95,7 @@ async function handler(req, res) {
       return send(502, { error: 'upstream', status: r.status, detail });
     }
     const data = await r.json(), text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-    let parsed; try { parsed = JSON.parse(text); } catch { console.error('voice-chat parse failure', MODEL()); return send(502, { error: 'parse' }); }
+    let parsed; try { parsed = JSON.parse(text); } catch { console.error('voice-chat parse failure', MODEL(), data && data.choices && data.choices[0] && data.choices[0].finish_reason); return send(502, { error: 'parse' }); }
     return send(200, { result: parsed });
   } catch (e) { console.error('voice-chat fetch', e && e.name); return send(504, { error: e && e.name === 'AbortError' ? 'timeout' : 'network' }); }
   finally { clearTimeout(timer); }

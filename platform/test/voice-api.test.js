@@ -19,7 +19,7 @@ test('sends a strict schema, zero-data-retention routing, and the key only in th
   let seen; await withFetch(async (url, init) => { seen = { url, init, body: JSON.parse(init.body) }; return { ok: true, json: async () => ({ choices: [{ message: { content: '{"fever":true}' } }] }) }; }, async () => {
     const r = await call('POST', good); assert.equal(r.status, 200); assert.equal(r.json.result.fever, true); });
   assert.equal(seen.url, 'https://openrouter.ai/api/v1/chat/completions'); assert.equal(seen.init.headers.authorization, 'Bearer test-key');
-  assert.equal(seen.body.provider.zdr, true); assert.equal(seen.body.provider.require_parameters, true); assert.equal(seen.body.response_format.json_schema.strict, true); assert.ok(!JSON.stringify(seen.body).includes('test-key')); assert.ok(seen.body.max_tokens <= 400);
+  assert.equal(seen.body.provider.zdr, true); assert.equal(seen.body.provider.require_parameters, true); assert.equal(seen.body.response_format.json_schema.strict, true); assert.ok(!JSON.stringify(seen.body).includes('test-key')); assert.equal(seen.body.max_tokens, 800, 'room for the full JSON answer; 400 cut about 4% of answers off');
 });
 test('truncates long messages and keeps only recent turns', async () => {
   let seen; await withFetch(async (u, init) => { seen = JSON.parse(init.body); return { ok: true, json: async () => ({ choices: [{ message: { content: '{}' } }] }) }; }, async () => {
@@ -44,4 +44,7 @@ test('sends no temperature, and retries once without require_parameters on a 404
   });
   assert.equal(seen.length, 2); assert.ok(seen.every(b => !('temperature' in b) && b.provider.zdr === true));
   assert.equal(seen[0].provider.require_parameters, true); assert.equal(seen[1].provider.require_parameters, undefined);
+});
+test('a cut-off answer (finish_reason length) is an error the page falls back from', async () => {
+  await withFetch(async () => ({ ok: true, json: async () => ({ choices: [{ finish_reason: 'length', message: { content: '{"fever":tr' } }] }) }), async () => { const r = await call('POST', good); assert.equal(r.status, 502); assert.equal(r.json.error, 'parse'); });
 });
