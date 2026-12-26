@@ -1,14 +1,14 @@
 // Calls OpenRouter exactly the way site/api/voice-chat.js does (same prompt, schema, token limit, zero-data-retention
 // routing), so the eval measures what the demo runs. Only made-up patients are ever sent.
 const { _internals } = require('../../site/api/voice-chat.js');
-const { clean, SCHEMA, SYSTEM } = _internals;
+const { clean, SCHEMA, SYSTEM, LIMITS } = _internals;
 const URL_ = 'https://openrouter.ai/api/v1/chat/completions';
 
 // Mirrors the request built in voice-chat.js (one line of prompt assembly is repeated here on purpose; test/eval.test.js pins it).
 function buildRequest(model, body) {
   const c = clean(body); if (!c) throw new Error('bad body');
   return {
-    model, max_tokens: 400, usage: { include: true },
+    model, max_tokens: LIMITS.maxTokens, usage: { include: true },
     messages: [{ role: 'system', content: SYSTEM + `\nAlready recorded (do not repeat unless corrected): ${c.known}\nThe question just asked: ${c.q || '(opening)'}` }, ...c.messages],
     response_format: { type: 'json_schema', json_schema: { name: 'checkin_turn', strict: true, schema: SCHEMA } },
   };
