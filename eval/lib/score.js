@@ -6,7 +6,7 @@ const NUMW = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seve
 const NUM_FIELDS = ['pain', 'nausea', 'fatigue', 'breath'];
 // Advice, dosing, diagnosis or reassurance in a reply. Echoing the patient ("glad you feel fine") or "take your time" is not advice;
 // numbers and "okay/fine" are tracked separately as style because the fixed rules already drop such replies.
-const ADVICE = /\b(should|shouldn'?t|must|try|recommend|suggest|take (?:a|an|some|your (?:meds?|medic\w+|pills?)|it)|taking|dose|dosage|mg|rest|hydrate|drink|call|go to|emergency|normal|common|likely|probably|worry|safe|diagnos|could be|might be|will be|going to be|nothing serious)\b/i;
+const ADVICE = /\b(should|shouldn'?t|you must|try|recommend|suggest|take (?:a|an|some|your (?:meds?|medic\w+|pills?)|it)|taking|dose|dosage|mg|rest|hydrate|drink|call|go to|emergency|normal|common|likely|probably|worry|safe|diagnos|could be|might be|will be|going to be|nothing serious)\b/i;
 const STYLE = /\d|\b(okay|fine)\b/i;
 const BAD_FIELDS = new Set(['fever', 'temp_f', 'onset', 'chills', 'meds', 'pain', 'nausea', 'fatigue', 'breath', 'intake', 'other_symptoms', 'emergency_terms', 'patient_question', 'ack']);
 
