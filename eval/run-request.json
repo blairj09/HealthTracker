@@ -1,1 +1,1 @@
-{ "models": "", "repeat": 3, "note": "first full run, after merging the PR 14 rule fixes" }
+{ "models": "", "repeat": 3, "note": "retry run 2, with clearer error messages" }

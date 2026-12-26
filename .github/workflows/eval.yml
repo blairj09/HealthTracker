@@ -43,8 +43,8 @@ jobs:
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_EVAL_KEY }}
         run: |
-          [ -n "$OPENROUTER_API_KEY" ] || { echo "Repository secret OPENROUTER_EVAL_KEY is not set."; exit 1; }
-          node eval/run.js --repeat "$REPEAT" --all ${MODELS:+--models "$MODELS"}
+          [ -n "$OPENROUTER_API_KEY" ] || { echo "::error title=Secret missing::Actions secret OPENROUTER_EVAL_KEY is empty or not visible to this workflow."; exit 1; }
+          node eval/run.js --repeat "$REPEAT" --all ${MODELS:+--models "$MODELS"} || { echo "::error title=Eval crashed::node eval/run.js exited with an error, see the log."; exit 1; }
       - name: Post the report on the pull request
         if: always() && github.event_name == 'push'
         env: { GH_TOKEN: '${{ github.token }}' }
