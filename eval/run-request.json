@@ -1,1 +1,1 @@
-{ "models": "", "repeat": 3, "note": "retry run 2, with clearer error messages" }
+{ "models": "", "repeat": 3, "note": "retry run 3, after hardening the scorer against oddly typed replies" }

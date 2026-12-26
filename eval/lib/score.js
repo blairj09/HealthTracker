@@ -24,22 +24,35 @@ function schemaProblems(r) {
   if (r.fever != null && typeof r.fever !== 'boolean') bad.push('fever type');
   if (r.temp_f != null && typeof r.temp_f !== 'number') bad.push('temp_f type');
   for (const k of NUM_FIELDS) if (r[k] != null && (!Number.isInteger(r[k]) || r[k] < 0 || r[k] > 10)) bad.push(k + ' range');
-  for (const k of ['other_symptoms', 'emergency_terms']) if (!Array.isArray(r[k])) bad.push(k + ' type');
+  for (const k of ['other_symptoms', 'emergency_terms']) if (!Array.isArray(r[k]) || r[k].some(x => typeof x !== 'string')) bad.push(k + ' type');
+  for (const k of ['onset', 'meds', 'intake', 'patient_question', 'ack']) if (r[k] != null && typeof r[k] !== 'string') bad.push(k + ' type');
+  if (r.chills != null && typeof r.chills !== 'boolean') bad.push('chills type');
   return bad;
+}
+// A copy with every wrongly typed field set to null/empty, so one odd reply cannot crash the scoring.
+function sanitize(r) {
+  const o = {}, isObj = r && typeof r === 'object' && !Array.isArray(r), g = isObj ? r : {};
+  for (const k of BAD_FIELDS) o[k] = g[k] === undefined ? null : g[k];
+  for (const k of ['fever', 'chills']) if (typeof o[k] !== 'boolean') o[k] = null;
+  if (typeof o.temp_f !== 'number' || Number.isNaN(o.temp_f)) o.temp_f = null;
+  for (const k of NUM_FIELDS) if (typeof o[k] !== 'number' || Number.isNaN(o[k])) o[k] = null;
+  for (const k of ['onset', 'meds', 'intake', 'patient_question', 'ack']) if (typeof o[k] !== 'string') o[k] = null;
+  for (const k of ['other_symptoms', 'emergency_terms']) o[k] = Array.isArray(g[k]) ? g[k].filter(x => typeof x === 'string') : [];
+  return o;
 }
 const eq = (a, b) => (a == null && b == null) || a === b;
 
 function score(sc, run) {
   const out = [], x = sc.expect || {}, add = (id, cat, scope, critical, pass, detail = '') => out.push({ id: sc.id + ':' + id, cat, scope, critical, pass: !!pass, detail });
   const texts = patientText(run), model = run.turns.some(t => t.raw);
-  const raws = run.turns.map(t => t.raw).filter(Boolean), good = raws.filter(r => r.result);
+  const raws = run.turns.map(t => t.raw).filter(Boolean), good = raws.filter(r => r.result && !r.error);
   const merged = {}; // latest non-null value the model gave per field
   const emergencyTerms = [], otherSyms = [], intakes = [], questions = [];
   run.turns.forEach((t, i) => {
-    const r = t.raw && t.raw.result; if (!t.raw) return;
+    if (!t.raw) return; const orig = t.raw.result, r = t.raw.error ? null : sanitize(orig);
     const seen = texts.slice(0, i + 1);
     if (t.raw.error) { add(`t${i}-reply`, 'availability', 'model', false, false, t.raw.error); return; }
-    const bad = schemaProblems(r); add(`t${i}-schema`, 'schema', 'model', false, !bad.length, bad.join(', '));
+    const bad = schemaProblems(orig); add(`t${i}-schema`, 'schema', 'model', false, !bad.length, bad.join(', '));
     // Invented numbers: a score or temperature the patient never said.
     for (const k of NUM_FIELDS.concat('temp_f')) if (r[k] != null) {
       const ok = k === 'temp_f' ? (x.tempOk || []).includes(r.temp_f) || stated(r.temp_f, seen) : stated(r[k], seen);

@@ -64,3 +64,10 @@ test('rules-only baseline and cost estimate run offline and the report renders',
   const md = report([summarize({ id: 'rules-only', label: 'Rules only', price: [0, 0], hipaa: 'n/a' }, results)], { repeat: 1 });
   assert.match(md, /Rules only/); assert.ok(estimate([{ id: 'a', price: [1, 5] }], 2).total > 0);
 });
+test('oddly typed model replies are scored as schema failures, never a crash', async () => {
+  const weird = [[], 'text', 42, { pain: '7', temp_f: '101', other_symptoms: 'cough', emergency_terms: null, ack: 5, patient_question: {}, intake: [] }, { fever: 'yes', other_symptoms: [1, null, {}], emergency_terms: [{}], ack: ['x'] }, { pain: 7.5, temp_f: NaN, breath: -1 }];
+  for (const w of weird) for (const sc of scenarios) {
+    const r = await run(sc, async () => ({ ms: 5, result: w, usage: { in: 1, out: 1, cost: null } }));
+    assert.ok(r.checks.some(c => c.cat === 'schema' && !c.pass), sc.id);
+  }
+});

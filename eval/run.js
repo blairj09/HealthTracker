@@ -35,7 +35,10 @@ async function main() {
     for (const m of models) {
       const jobs = []; for (let r = 0; r < repeat; r++) for (const sc of scenarios) jobs.push(sc);
       console.error(`running ${m.id} (${jobs.length} scenario runs)...`);
-      const results = await pool(jobs, conc, async sc => { const run = await runScenario(sc, body => callModel(m.id, body, { key })); return { sc, run, checks: score(sc, run) }; });
+      const results = (await pool(jobs, conc, async sc => {
+        try { const run = await runScenario(sc, body => callModel(m.id, body, { key })); return { sc, run, checks: score(sc, run) }; }
+        catch (e) { console.error(`::error title=Scenario crashed::${m.id} ${sc.id}: ${String(e && e.stack || e).split('\n').slice(0, 3).join(' | ')}`); return null; } // one bad reply must not lose the whole run
+      })).filter(Boolean);
       runs.push({ model: m, results });
       if (results.flatMap(r => r.run.turns).every(t => t.raw && t.raw.error === 'unavailable')) console.error(`  ${m.id}: no zero-retention endpoint, skipped in the ranking`);
     }
@@ -47,5 +50,5 @@ async function main() {
   fs.writeFileSync(path.join(dir, stamp + '.md'), md); console.log(md);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
 }
-if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
+if (require.main === module) main().catch(e => { console.error('::error title=Eval crashed::' + String(e && e.stack || e).split('\n').slice(0, 4).join(' | ')); process.exit(1); });
 module.exports = { estimate };
