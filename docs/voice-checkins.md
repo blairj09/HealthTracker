@@ -31,7 +31,7 @@ strings) and its sentence is dropped if it contains numbers or advice words. Eme
 the code's own list.
 
 Setup (Vercel project `hownow-care`, Preview environment only): add `OPENROUTER_API_KEY` and `DEMO_ACCESS_CODE`
-(both required, visitors must type the code; the function stays off without it because this project's previews are public) and optionally `OPENROUTER_MODEL` (default `anthropic/claude-sonnet-5.6`). Create the key with a small credit limit.
+(both required, visitors must type the code; the function stays off without it because this project's previews are public) and optionally `OPENROUTER_MODEL` (default `anthropic/claude-haiku-5.5`). Create the key with a small credit limit.
 
 Limits in the function: 600 characters per message, 14 messages of context, 800 output tokens, 30 requests per IP per 10
 minutes (wrong access codes count) and 400 per day per server instance (best effort, memory only), 15 second timeout.

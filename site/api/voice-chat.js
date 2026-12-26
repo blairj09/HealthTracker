@@ -4,12 +4,12 @@
 //
 // Env (set for the Preview environment only):
 //   OPENROUTER_API_KEY  required. Create it with a small credit limit.
-//   OPENROUTER_MODEL    optional, default anthropic/claude-sonnet-5.6
+//   OPENROUTER_MODEL    optional, default anthropic/claude-haiku-5.5
 //   DEMO_ACCESS_CODE    required. Callers must send it in the x-demo-code header. The function stays off without it,
 //                       because the project's previews are public.
 // Only made-up data belongs here: see docs/voice-checkins.md for why this is not a path for real patients.
 
-const MODEL = () => process.env.OPENROUTER_MODEL || 'anthropic/claude-sonnet-5.6';
+const MODEL = () => process.env.OPENROUTER_MODEL || 'anthropic/claude-haiku-5.5';
 const LIMITS = { maxTokens: 800, bodyBytes: 12000, messages: 14, chars: 600, perIp: 30, perIpWindowMs: 10 * 60 * 1000, perInstanceDay: 400, timeoutMs: 15000 };
 const crypto = require('crypto');
 const sameCode = (a, b) => { const x = crypto.createHash('sha256').update(String(a || '')).digest(), y = crypto.createHash('sha256').update(String(b || '')).digest(); return crypto.timingSafeEqual(x, y); };
