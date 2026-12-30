@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#FBF6EE">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HowNow">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>HowNow Care prototype</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/atkinson-hyperlegible-next-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Atkinson Hyperlegible Next";font-weight:400;src:url(/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible Next";font-weight:700;src:url(/fonts/atkinson-hyperlegible-next-latin-700-normal.woff2) format("woff2");font-display:swap}
+:root{--pine:#1E5A4A;--pine2:#2F7461;--paper:#FBF6EE;--paper2:#F3EBDD;--clay:#A8431B;--sun:#F2B84B;--ink:#1F2A26;--mute:#5E6B65;--line:#E2D8C6;
+--serif:"Charter","Bitstream Charter","Iowan Old Style",Georgia,serif;--sans:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--paper)}
+body{font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.5;-webkit-user-select:none;user-select:none;font-size:16px}
+input,textarea{-webkit-user-select:text;user-select:text}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit;font-size:inherit;touch-action:manipulation}
+button:active:not(:disabled){transform:scale(.975);transition:transform .08s}
+h1,h2,h3{font-family:var(--serif);line-height:1.08;letter-spacing:-.01em}
+#app{position:relative;width:100%;height:100%;height:100dvh;max-width:480px;margin:0 auto;background:var(--paper);overflow:hidden}
+@media(min-width:560px){body{background:#E9E1D2;display:grid;place-items:center}#app{height:min(100dvh - 32px,900px);border-radius:40px;box-shadow:0 30px 60px -30px rgba(31,42,38,.5);border:7px solid var(--ink)}}
+.sbar{display:none}
+.pscreen{position:absolute;inset:0;display:flex;flex-direction:column;animation:enter .22s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.pbody{flex:1;min-height:0;padding:calc(var(--top) + 16px) 22px calc(var(--bot) + 34px);display:flex;flex-direction:column;gap:14px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.pbody.tabbed{padding-bottom:12px}
+.lock{flex:1;background:linear-gradient(#EFE7D6,#E4D9C3);display:flex;flex-direction:column;padding:var(--top) 0 calc(var(--bot) + 34px);overflow-y:auto}
+.lclock{font-family:var(--serif);font-size:70px;font-weight:700;text-align:center;margin-top:44px;line-height:1}
+.ldate{text-align:center;color:var(--mute);margin:6px 0 30px;font-size:17px}
+.nt{background:rgba(255,255,255,.96);border-radius:22px;margin:0 14px 10px;padding:13px 15px;box-shadow:0 6px 18px -10px rgba(0,0,0,.35);animation:enter .25s ease-out}
+.nt[data-go]{cursor:pointer}
+.nt-app{display:flex;gap:7px;align-items:center;font-size:12.5px;color:var(--mute);margin-bottom:5px}.nt-app i{width:14px;height:14px;border-radius:4px;background:var(--pine);display:block}
+.nt b{display:block;font-size:17px}.nt p{font-size:15.5px;color:#3A4741;margin-top:2px;line-height:1.35}
+.nt-acts{display:flex;gap:8px;margin-top:12px}
+.nt-acts button{flex:1;border:2px solid var(--pine);color:var(--pine);border-radius:99px;padding:10px 0;font-weight:700;font-size:16px;background:#fff}
+.nt-acts button:active{background:var(--pine);color:#fff}
+.wf{vertical-align:middle}
+.nt-mic{margin-top:11px;border:1.5px dashed #A9B3AE;border-radius:99px;padding:9px 14px;color:var(--mute);font-size:14.5px;display:flex;justify-content:space-between;align-items:center}
+.unlock{margin:auto 14px 0;border:2px solid var(--pine);color:var(--pine);border-radius:18px;padding:13px;text-align:center;font-weight:700;background:rgba(255,255,255,.6);font-size:16px}
+.h1s{font-family:var(--serif);font-size:30px;font-weight:700;line-height:1.1}
+.h2s{font-family:var(--serif);font-size:23px;font-weight:700;line-height:1.15}
+.sm{font-size:15px;color:var(--mute);line-height:1.35}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px 18px;flex:none}
+.btnp{background:var(--pine);color:#fff;border-radius:20px;min-height:62px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:19px;font-weight:700;width:100%;padding:0 16px;flex:none}
+.btnp.off{background:#CFC6B3;pointer-events:none}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.seg button{height:54px;border:2px solid var(--line);border-radius:14px;background:#fff;font-size:17px;font-weight:700}.seg button.on{background:var(--pine);border-color:var(--pine);color:#fff}
+.card .row b{white-space:nowrap}
+.mini{border:2px solid var(--line);border-radius:99px;padding:8px 12px;font-weight:700;font-size:14px;background:#fff;color:var(--pine);margin-left:4px}
+.num5 button.on{border-color:var(--pine);background:var(--pine);color:#fff}
+.inp{width:100%;height:58px;border:2px solid var(--line);border-radius:16px;padding:0 16px;font:inherit;font-size:18px;background:#fff;color:var(--ink);flex:none}.inp:focus{outline:0;border-color:var(--pine)}
+.cardimg{width:200px;background:#fff;border-radius:8px;padding:12px;font-size:12.5px;font-weight:700;line-height:1.35;transform:rotate(-3deg);color:#26332E;box-shadow:0 4px 10px rgba(0,0,0,.35)}.cardimg span{font-weight:400;font-size:11.5px;display:block;margin-top:6px}
+.btno{border:2px solid var(--pine);color:var(--pine);border-radius:20px;min-height:56px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;width:100%;background:transparent;flex:none}
+.btnc{background:var(--clay);color:#fff}
+.row{display:flex;align-items:center;gap:12px}.sp{flex:1}
+.opt{width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:18px;min-height:62px;padding:0 20px;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:space-between;flex:none}
+.opt:active,.opt.on{border-color:var(--pine);background:#E6F0EC}
+.opt small{font-weight:400;color:var(--mute);font-size:15px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none}
+.num5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;flex:none}.num5 button{height:66px;border:2px solid var(--line);border-radius:16px;background:#fff;font-size:22px;font-weight:700}
+.num5 button:active{border-color:var(--pine);background:#E6F0EC}
+.alert{background:#FCEBE3;border:2px solid var(--clay);border-radius:20px;padding:16px 18px;font-size:17px;line-height:1.4;flex:none}.alert b{color:var(--clay);font-size:19px;display:block;margin-bottom:4px}
+.wave{display:flex;gap:4px;align-items:center;justify-content:center;height:70px;flex:none}
+.wave i{display:block;width:5px;height:12px;border-radius:3px;background:var(--pine);animation:wv .9s ease-in-out infinite}
+@keyframes wv{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(3.2)}}
+.mic{width:84px;height:84px;border-radius:50%;background:var(--pine);color:#fff;display:grid;place-items:center;margin:0 auto;box-shadow:0 0 0 12px rgba(30,90,74,.12),0 0 0 26px rgba(30,90,74,.06);font-weight:700;font-size:15px;flex:none}
+.tx{font-size:23px;line-height:1.35;min-height:92px;flex:none}
+.tx u{border-left:2px solid var(--pine);margin-left:2px;text-decoration:none;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:0}}
+.tog{width:54px;height:32px;border-radius:99px;background:#CFC6B3;position:relative;flex:none;transition:.15s}.tog:after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.15s}
+.tog.on{background:var(--pine)}.tog.on:after{left:25px}
+.pill{font-size:13px;font-weight:700;padding:4px 11px;border-radius:99px;background:#E6F0EC;color:var(--pine);display:inline-block}.pill.c{background:#FCEBE3;color:var(--clay)}.pill.s{background:#FCF1D8;color:#7A5200}
+.stp{display:flex;align-items:center;justify-content:center;gap:22px}.stp button{width:60px;height:60px;border-radius:50%;border:2px solid var(--pine);color:var(--pine);font-size:30px;font-weight:700;background:#fff}.stp b{font-family:var(--serif);font-size:64px;width:70px;text-align:center}
+.wk{display:grid;grid-template-columns:46px repeat(5,1fr);gap:6px 2px;align-items:center;text-align:center;font-size:12px;flex:none}
+.wk .rl{text-align:left;font-weight:700;color:var(--mute);font-size:12px}
+.wk .dcol{border-radius:12px;cursor:pointer;padding:4px 0}.wk .dcol.sel{background:#E6F0EC}
+.wk .dh{font-weight:700;color:var(--mute);padding:5px 0;border-radius:10px;cursor:pointer}.wk .dh.sel{background:var(--pine);color:#fff}
+.dt{display:block;width:26px;height:26px;border-radius:50%;margin:auto}
+.l4{background:var(--pine)}.l3{background:#6F9E90}.l2{background:var(--sun)}.l1{background:var(--clay)}
+.fvb{height:34px;display:flex;align-items:flex-end;justify-content:center}.fvb u{display:block;width:14px;border-radius:4px 4px 0 0;background:var(--clay)}
+.tri{color:var(--clay);font-size:20px;line-height:1}.pd{display:flex;justify-content:center;gap:3px}.pd b{width:10px;height:10px;border-radius:50%;background:var(--pine);display:block}.pd b.m{background:#fff;border:1.5px solid var(--clay)}
+.evt{display:flex;gap:10px;font-size:15px;padding:8px 0;border-top:1px solid var(--line);line-height:1.3}.evt b{width:62px;flex:none;color:var(--mute);font-size:13px;font-weight:700;padding-top:1px}
+.cam{flex:1;background:#2A332F;border-radius:20px;position:relative;display:grid;place-items:center;overflow:hidden;min-height:260px}
+.cam .fr{width:200px;height:240px;border:3px solid #fff;border-radius:18px;display:grid;place-items:center}
+.btl{width:96px;height:180px;background:#E9E0CF;border:3px solid #CFC4AD;border-radius:14px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font-size:12px;color:#33403B;line-height:1.25;font-weight:700}
+.shut{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);width:68px;height:68px;border-radius:50%;background:#fff;border:5px solid #9AA39F}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;animation:fl .5s}
+@keyframes fl{0%{opacity:.95}100%{opacity:0}}
+.spin{width:44px;height:44px;border-radius:50%;border:5px solid var(--line);border-top-color:var(--pine);animation:rot .8s linear infinite;margin:auto}
+@keyframes rot{to{transform:rotate(360deg)}}
+.fld{display:flex;justify-content:space-between;gap:10px;padding:13px 0;border-top:1px solid var(--line)}.fld:first-child{border-top:0}.fld span{color:var(--mute);font-size:15px}.fld b{text-align:right;font-size:17px}
+.ta{width:100%;flex:1;min-height:150px;border:2px solid var(--line);border-radius:18px;padding:14px;font:inherit;font-size:18px;resize:none;background:#fff;color:var(--ink)}
+.ta:focus{outline:0;border-color:var(--pine)}
+.tile{background:#fff;border:2px solid var(--line);border-radius:18px;padding:14px 16px;text-align:left;width:100%;flex:none}.tile b{display:block;font-size:18px}.tile span{font-size:14.5px;color:var(--mute)}
+.tile.new{border-color:var(--pine);background:#E6F0EC}
+.snack{background:var(--ink);color:#fff;border-radius:16px;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;font-size:15.5px;flex:none}.snack button{color:var(--sun);font-weight:700;font-size:16px}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--paper);padding:6px 10px calc(var(--bot) + 30px)}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;font-size:13px;font-weight:700;color:var(--mute);border-radius:14px}
+.tabs button.on{color:var(--pine)}.tabs svg{width:26px;height:26px}
+#homebar{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:200px;height:32px;padding-bottom:calc(var(--bot)*.3 + 6px);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+#homebar i{display:block;width:134px;height:5px;border-radius:3px;background:rgba(31,42,38,.4)}
+#homebar:active{transform:translateX(-50%)}
+.hint{font-size:14.5px;background:#FCF1D8;color:#6A4800;border-radius:14px;padding:10px 14px;line-height:1.35;flex:none}
+.sec{font-size:13px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin-top:6px;flex:none}
+</style>
+</head>
+<body>
+<div id="app"><button id="homebar" aria-label="Home"><i></i></button></div>
+
+<script>
+/* ---------- helpers ---------- */
+const sbar=()=>'';
+const app=(inner,tab)=>`<div class="pbody ${tab?'tabbed':''}">${inner}</div>${tab?tabs(tab):''}`;
+const ico={home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>',
+ days:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+ team:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M18 14.8c2 .7 3.2 2.4 3.5 5.2"/></svg>'};
+const tabs=(on)=>`<div class="tabs">${[['home','Home','home'],['days','Days','days-week'],['team','Care team','care-team']].map(t=>`<button class="${on===t[0]?'on':''}" data-go="${t[2]}">${ico[t[0]]}${t[1]}</button>`).join('')}</div>`;
+const notif=(title,body,acts,o={})=>`<div class="nt" ${o.go?`data-go="${o.go}"`:''}><div class="nt-app"><i></i>HowNow · ${o.when||'now'}</div><b>${title}</b><p>${body}</p>${acts?`<div class="nt-acts">${acts.map(a=>`<button data-go="${a[1]}" ${a[2]||''}>${a[0]}</button>`).join('')}</div>`:''}${o.mic?`<div class="nt-mic" data-go="${o.mic}"><span>Tap to speak</span><span style="color:var(--pine)">${WF}</span></div>`:''}</div>`;
+const lock=(clk,inner,after='')=>`<div class="lock"><div class="lclock">${clk}</div><div class="ldate">Thursday</div>${inner}${after}</div>`;
+const unlockBtn=`<button class="unlock" data-go="home">Open HowNow</button>`;
+const bars=(n=19)=>`<div class="wave">${Array.from({length:n},(_,k)=>`<i style="animation-delay:${((k*37)%90)/100}s"></i>`).join('')}</div>`;
+const WF=`<svg class="wf" width="24" height="20" viewBox="0 0 24 20" fill="currentColor" aria-hidden="true"><rect x="1" y="7" width="3" height="6" rx="1.5"/><rect x="6.5" y="3" width="3" height="14" rx="1.5"/><rect x="12" y="0" width="3" height="20" rx="1.5"/><rect x="17.5" y="4" width="3" height="12" rx="1.5"/><rect x="23" y="8" width="1" height="4" rx=".5"/></svg>`;
+const clock=(m)=>{const h=Math.floor(m/60)%24,mm=m%60;return ((h+11)%12+1)+':'+String(mm).padStart(2,'0')+(h<12?' am':' pm')};
+const whenTxt=(m)=>m===0?'Just now':m<60?m+' min ago':Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':'')+' ago';
+const BASE={pill:8*60+2,treatment:10*60+35};
+const offOf=(c,w)=>((c.off||{})[w])||0;
+const PT={Yes:'taken',No:'not taken','Not yet':'not taken yet'};
+const countScr=(title,cancel,next,hint)=>(c)=>{const m=+c.m||0;return app(`<div class="h1s">${title(c)}</div><div class="num5" style="grid-template-columns:repeat(4,1fr)">${[1,2,3,4].map(n=>`<button class="${c.cnt===n?'on':''}" data-do="cnt" data-n="${n}">${n}</button>`).join('')}</div>${hint?`<div class="sm">${hint}</div>`:''}<div class="card"><div class="sm">When</div><div class="row" style="margin-top:4px"><b style="font-size:20px">${whenTxt(m)}</b><span class="sp"></span><button class="mini" data-do="m+">Earlier</button><button class="mini" data-do="m-">Later</button></div></div><div class="sp"></div><button class="btnp ${c.cnt?'':'off'}" data-go="${next}">Save</button><button class="btno" data-go="${cancel}">Cancel</button>`)};
+const CLINIC={set:true,name:'Riverside Oncology',day:'(801) 555-0142',night:'(801) 555-0177',hours:'8 am to 5 pm'};
+const SCN=[{d:'Tuesday',t:'6:42 pm',h:18.7,wk:1},{d:'Tuesday',t:'10:15 am',h:10.25,wk:1},{d:'Saturday',t:'10:15 am',h:10.25,wk:0}];
+function clOpen(c){const n=SCN[(c.fday||0)%3];return n.wk&&n.h>=8&&n.h<17}
+const SC={};
+const S=(name,r,extra={})=>{SC[name]=Object.assign({r},extra)};
+const SYM={nausea:'Nausea',tired:'Tired',pain:'Pain',fever:'Fever',other:'Something else'};
+const RESET=['feel','pills','note','sel','sev','temp','fw','from','pillres','tres','off','kind','cnt','m','back','what'];
+
+/* ---------- home ---------- */
+S('home',(c)=>app(`<div><div class="sm">Thursday</div><div class="h1s">Good morning, Sam</div></div>
+<div class="card" style="background:var(--pine);border:0;color:#fff;padding:20px"><div class="h2s" style="color:#fff">How are you right now?</div><div style="color:#DCE8E2;margin:4px 0 14px;font-size:15.5px">Under a minute. Speak or tap.</div><button class="btnp" style="background:var(--paper);color:var(--pine)" data-go="app-checkin">${WF} &nbsp;Check in</button></div>
+<div class="card"><b style="font-size:18px">Today</b><div class="sm">Pills 8:02 am · Treatment 10:35 am</div></div>
+<button class="tile" data-go="extra-pick"><b>Took something else?</b><span>Pain relief, a fever reducer, anything extra</span></button>
+<button class="tile" data-go="cam"><b>📷 &nbsp;Add a medicine</b><span>Take a photo of the bottle</span></button>
+<button class="tile" data-go="cad-set"><b>Your check-ins</b><span>How many a day, and when</span></button>
+<button class="tile" data-go="cl-start"><b>Care team’s number</b><span>Set up once, so a call is one tap</span></button>
+<div class="sec">Try the notifications</div>
+<div class="hint">These show how a nudge arrives on your lock screen. Tap the bar at the bottom of any screen to come back here.</div>
+<button class="tile" data-go="lock-checkin"><b>🔔 &nbsp;A check-in nudge</b><span>Answer Good or Bad in seconds</span></button>
+<button class="tile" data-go="pill-notif"><b>🔔 &nbsp;A pill reminder</b><span>One tap logs the time</span></button>
+<button class="tile" data-go="listen-fever"><b>🌡 &nbsp;Say you have a fever</b><span>Hear what it asks, and who it tells you to call</span></button>`,'home'),{fresh:1});
+
+/* in-app check-in: tap or talk */
+S('app-checkin',()=>app(`<div class="h1s">How are you feeling right now?</div><div class="sp"></div>
+${['Good','Okay','Bad'].map(f=>`<button class="opt" style="min-height:72px;font-size:24px" data-set="feel=${f};sel=" data-go="${f==='Bad'?'bad-worst':'care-item'}">${f}</button>`).join('')}
+<div class="sp"></div><button class="btno" data-go="listen-normal">${WF} &nbsp;Talk instead</button><button class="btno" data-go="home" style="border-color:var(--line);color:var(--mute)">Cancel</button>`));
+
+/* check-in cadence */
+const WINS=['Morning · 8 to 10','Evening · 5 to 7','Midday · 12 to 2','Afternoon · 2 to 5'];
+S('cad-set',(c)=>{const n=c.n||1;return app(`<div class="h1s">Your check-ins</div><div class="sm">How many a day? You can change this any time.</div>
+<div class="card"><div class="stp"><button data-do="dec">−</button><b>${n}</b><button data-do="inc">+</button></div><div class="sm" style="text-align:center;margin-top:6px">a day</div></div>
+<div style="display:flex;flex-direction:column;gap:8px;flex:none">${WINS.slice(0,n).map(w=>`<div class="card" style="padding:12px 16px;font-weight:700">${w}</div>`).join('')}</div>
+${n===2?'':`<div class="card" style="border-color:var(--pine)"><span class="pill s">Dr. Lee’s team suggests</span><div style="margin:8px 0 12px;font-size:16.5px">2 a day, morning and evening, during this treatment.</div><button class="btno" data-do="use" style="min-height:48px;font-size:16px">Use this</button></div>`}
+<div class="sp"></div><div class="sm" style="text-align:center">Each arrives at a random time inside its window.</div><button class="btnp" data-go="cad-done">Save</button><button class="btno" data-go="home" style="border-color:var(--line);color:var(--mute)">Cancel</button>`)});
+S('cad-done',(c)=>{const n=c.n||1;const t=['8:50 am','5:45 pm','12:40 pm','3:10 pm'];return app(`<div class="h1s">You’re set.</div><div class="sm">Today’s check-ins</div>
+${t.slice(0,n).map((x,k)=>`<div class="card"><div class="row"><div class="sp"><b style="font-size:19px">About ${x}</b><div class="sm">${WINS[k].split(' · ')[0]} window</div></div><span class="pill">Random time</span></div></div>`).join('')}
+<div class="card"><div class="sm">Missed one?</div><div style="font-size:16.5px;margin-top:2px">One quiet reminder, then it lets go. No guilt, no streaks.</div></div><div class="sp"></div><button class="btnp" data-go="home">Done</button><button class="btno" data-go="cad-set">Change</button>`)});
+
+/* nudge */
+S('lock-checkin',()=>lock('1:30',notif('How are you feeling?','Tap an answer, or tap here to talk.',[['Good','lock-pills-q','data-set="feel=Good;sel="'],['Okay','lock-pills-q','data-set="feel=Okay;sel="'],['Bad','bad-worst','data-set="feel=Bad;sel="']],{go:'listen-normal',mic:'listen-normal'}),unlockBtn),{fresh:1});
+S('lock-pills-q',()=>lock('1:30',notif('One more, from Dr. Lee’s team','Did you take your morning pills?',[['Yes','logged-good','data-set="pills=Yes"'],['No','logged-good','data-set="pills=No"'],['Not yet','logged-good','data-set="pills=Not yet"']]),unlockBtn));
+S('logged-good',(c)=>lock('1:30',notif('Saved','Feeling: '+(c.feel||'Good')+'. Morning pills '+(PT[c.pills]||'taken')+'.',[['Undo','lock-checkin'],['Change','edit-checkin']]),unlockBtn));
+S('edit-checkin',(c)=>app(`<div class="h1s">Change this check-in</div><div class="h2s" style="font-weight:400;font-family:var(--sans)">Feeling</div><div class="grid2" style="grid-template-columns:repeat(3,1fr)">${['Good','Okay','Bad'].map(f=>`<button class="opt ${(c.feel||'Good')===f?'on':''}" style="justify-content:center;padding:0" data-do="feel" data-v="${f}">${f}</button>`).join('')}</div><div class="h2s" style="font-weight:400;font-family:var(--sans);margin-top:6px">Morning pills</div><div class="grid2" style="grid-template-columns:repeat(3,1fr)">${['Yes','No','Not yet'].map(f=>`<button class="opt ${(c.pills||'Yes')===f?'on':''}" style="justify-content:center;padding:0;font-size:17px" data-do="pill" data-v="${f}">${f}</button>`).join('')}</div><div class="sp"></div><button class="btnp" data-go="logged-good">Save changes</button><button class="btno" data-go="logged-good">Cancel</button>`));
+S('bad-worst',(c)=>{const sel=c.sel||[];return app(`<div class="h1s">Sorry to hear that.</div><div class="h2s" style="font-weight:400;font-family:var(--sans)">What’s bothering you? Pick all that apply.</div>
+${Object.keys(SYM).map(k=>`<button class="opt ${sel.includes(k)?'on':''}" data-do="msel" data-sym="${k}">${SYM[k]}<span style="font-size:24px;color:var(--pine)">${sel.includes(k)?'✓':''}</span></button>`).join('')}
+<div class="sp"></div><button class="btnp ${sel.length?'':'off'}" data-do="msel-next">Next</button>`)});
+S('rate',(c)=>{const sel=(c.sel||[]).filter(k=>k!=='fever');const sv=c.sev||{};const ok=sel.every(k=>sv[k]);return app(`<div class="h1s">How bad is each one?</div>
+${sel.map(k=>`<div class="card" style="padding:14px 16px"><b style="font-size:19px">${SYM[k]}</b><div class="seg">${['Mild','Medium','Severe'].map(l=>`<button class="${sv[k]===l?'on':''}" data-do="sev" data-sym="${k}" data-lvl="${l}">${l}</button>`).join('')}</div></div>`).join('')}
+<div class="sp"></div><button class="btnp ${ok?'':'off'}" data-go="care-item">Next</button>`)});
+S('care-item',(c)=>app(`<span class="pill s" style="align-self:flex-start">From Dr. Lee’s team</span><div class="h1s">Did you take your morning pills?</div>
+<div class="sp"></div>${['Yes','No','Not yet'].map(v=>`<button class="opt ${c.pills===v?'on':''}" data-do="pill" data-v="${v}">${v}</button>`).join('')}<div class="sp"></div><button class="btnp ${c.pills?'':'off'}" data-go="bad-note">Next</button>`));
+S('bad-note',()=>app(`<div class="h1s">Anything to add?</div><div class="sm">Optional. Say it, or write it.</div><div class="sp"></div>
+<button class="btnp" data-go="listen-note">${WF} &nbsp;Tell us more</button><button class="btno" data-go="type-note">Write it instead</button><button class="btno" data-set="note=" data-go="bad-review" style="border-color:var(--line);color:var(--mute)">No, nothing to add</button><div class="sp"></div>`));
+S('type-note',()=>app(`<div class="h1s">Anything else?</div><textarea class="ta" placeholder="Type here if you want to say more…">Started after dinner. Pretty sure it was the new pill.</textarea><button class="btno" data-go="listen-note">${WF} &nbsp;Speak instead</button><button class="btnp" data-do="note-save">Add note</button>`));
+S('bad-review',(c)=>{const feel=c.feel||'Bad';let sel=c.sel||[];let sv=c.sev||{};if(feel==='Bad'&&!sel.length){sel=['nausea'];sv={nausea:'Medium'}}
+const row=(l,v,go)=>`<button class="fld" style="width:100%;text-align:left;background:none;align-items:center" data-go="${go}"><span>${l}</span><b>${v} <span style="color:var(--pine);font-weight:700;font-size:14px">Change</span></b></button>`;
+return app(`<div class="h1s">Ready to save?</div><div class="sm">${sel.includes('fever')?'Your fever is already saved. The rest is saved when you tap Save.':'Nothing is saved until you tap Save.'} You and Riverside Oncology can see saved check-ins.</div>
+<div class="card" style="padding:4px 18px">${row('Feeling',feel,feel==='Bad'?'bad-worst':'app-checkin')}${sel.map(k=>row(SYM[k],k==='fever'?(c.temp||'101')+' °F':(sv[k]||'Medium'),k==='fever'?'fever-temp':'rate')).join('')}${row('Morning pills',c.pills||'Yes','care-item')}${row('Your note',c.note?'“'+c.note+'”':'None','bad-note')}</div>
+<div class="sp"></div><button class="btnp" data-go="bad-done">Save check-in</button>`)});
+S('bad-done',(c)=>app(`<div class="sp"></div><div class="h1s" style="text-align:center">Saved, Sam.</div><div class="sm" style="text-align:center">Your care team can look at it any time.</div><div class="sp"></div><button class="btnp" data-go="days-week">See my days</button><button class="btno" data-go="home">Home</button><button class="btno" data-go="bad-review" style="border-color:var(--line);color:var(--mute)">Change something</button>`));
+
+/* voice */
+const listen=(q,next)=>(c)=>app(`<div class="h1s">${q}</div>${bars()}<div class="tx" id="tx"><u></u></div><div class="sp"></div><div class="mic" id="micb">Done</div><button class="btno" style="margin-top:10px;border:0;color:var(--mute);min-height:40px" data-go="${next}">Skip ahead</button>`);
+const listenEnter=(words,next)=>(root)=>{const tx=root.querySelector('#tx');let i=0,t2;const t=setInterval(()=>{i++;tx.innerHTML='“'+words.slice(0,i).join(' ')+(i<words.length?'<u></u>':'”');if(i>=words.length){clearInterval(t);root.querySelector('.wave').style.opacity=.3;t2=setTimeout(()=>A.go(next),1300)}},330);return()=>{clearInterval(t);clearTimeout(t2)}};
+S('listen-normal',listen('I’m listening. How are you?','heard'),{enter:listenEnter('Kind of queasy and wiped out.'.split(' '),'heard')});
+S('listen-fever',listen('How are you feeling right now?','fever-temp'),{enter:listenEnter('Terrible. I’m burning up and shaking.'.split(' '),'fever-temp'),fresh:1});
+S('listen-note',listen('Go ahead.','note-heard'),{enter:listenEnter('Couldn’t finish dinner last night.'.split(' '),'note-heard')});
+S('note-heard',()=>app(`<div class="h1s">Here’s your note</div><div class="card"><div style="font-size:21px;font-family:var(--serif);font-style:italic;line-height:1.35">“Couldn’t finish dinner last night.”</div></div><div class="sp"></div><button class="btnp" data-set="note=Couldn’t finish dinner last night." data-go="bad-review">Add note</button><button class="btno" data-go="listen-note">Record again</button>`));
+S('heard',()=>app(`<div class="h1s">Here’s what I heard</div><div class="row" style="flex-wrap:wrap;gap:8px"><span class="pill" style="font-size:16px;padding:8px 16px">Bad</span><span class="pill" style="font-size:16px;padding:8px 16px">Nausea</span><span class="pill" style="font-size:16px;padding:8px 16px">Tired</span></div>
+<div class="card"><div class="sm">Your words</div><div style="font-size:19px;font-family:var(--serif);font-style:italic;margin-top:4px">“Kind of queasy and wiped out.”</div></div>
+<div class="sp"></div><button class="btnp" data-set="feel=Bad;sel=nausea,tired" data-go="rate">Looks right</button><button class="btno" data-set="feel=Bad;sel=nausea,tired" data-go="bad-worst">Fix</button>`));
+/* fever */
+S('fever-temp',(c)=>{c.sel=c.sel||[];c.feel='Bad';if(!c.sel.includes('fever'))c.sel.push('fever');return app(`<div class="alert"><b>That sounds like a fever.</b>What’s your temperature?</div>
+<div class="num5">${['99','100','101','102','103+'].map(t=>`<button class="${c.temp===t?'on':''}" data-do="temp" data-t="${t}">${t}</button>`).join('')}</div><div class="sm" style="text-align:center">°F. Or say the number.</div><div class="sp"></div><button class="btnp ${c.temp?'':'off'}" data-go="fever-when">Next</button>`)});
+S('fever-when',(c)=>{const f=c.fw||{};const g=(grp,opts,cols)=>`<div class="grid2" style="grid-template-columns:repeat(${cols},1fr)">${opts.map(o=>`<button class="opt ${f[grp]===o?'on':''}" style="${cols>2?'justify-content:center;padding:0;font-size:17px':''}" data-do="fw" data-g="${grp}" data-v="${o}">${o}</button>`).join('')}</div>`;
+return app(`<div class="h1s">When did it start?</div>${g('when',['Just now','Last night','Yesterday','Earlier'],2)}<div class="h2s" style="margin-top:6px">Any chills?</div>${g('chills',['Yes','No'],2)}<div class="sp"></div><div class="sm" style="text-align:center">Next saves this and flags the fever for your care team.</div><button class="btnp ${f.when&&f.chills?'':'off'}" data-go="fever-call">Next</button>`)});
+S('fever-call',(c)=>{const more=(c.sel||[]).some(k=>k!=='fever');const sc=SCN[(c.fday||0)%3];const dy=clOpen(c);const line=dy?CLINIC.day:CLINIC.night;
+const alert=CLINIC.set?`<div class="alert"><b>Call your clinic now.</b>A temperature of 100.4°F or higher during treatment needs a call today.</div>`:`<div class="alert"><b>Call your care team now.</b>We don’t have a number saved yet. Call your care team or the hospital’s main line. In an emergency, call 911.</div>`;
+const act=CLINIC.set?`<div class="sm" style="text-align:center">It’s ${sc.d}, ${sc.t}. ${dy?CLINIC.name+' is open.':'The clinic is closed, so this is the after-hours line.'}</div><button class="btnp btnc" data-go="fever-calling">📞 &nbsp;Call ${dy?'':'after hours '}${line}</button><div class="sm" style="text-align:center">${dy?'After hours: '+CLINIC.night:'Daytime line: '+CLINIC.day+' ('+CLINIC.hours+')'}</div><button data-do="fday" class="sm" style="text-decoration:underline;align-self:center">Demo: change the day and time</button>`:`<button class="btnp" data-set="from=fever" data-go="cl-start">Add my care team’s number</button>`;
+return app(`${alert}${act}<div class="sp"></div>${more?`<div class="sm" style="text-align:center">You also mentioned ${(c.sel||[]).filter(k=>k!=='fever').map(k=>SYM[k].toLowerCase()).join(' and ')}.</div><button class="btno" data-go="rate">Continue my check-in</button>`:`<div class="card"><div class="sm">Saved, and flagged for your care team.</div></div><button class="btno" data-go="days-week">See my days</button>`}`)});
+S('fever-calling',(c)=>app(`<div class="sp"></div><div class="mic" style="background:var(--clay);box-shadow:0 0 0 12px rgba(168,67,27,.15),0 0 0 26px rgba(168,67,27,.07)">📞</div><div class="h1s" style="text-align:center;margin-top:30px">Calling…</div><div class="sm" style="text-align:center">${CLINIC.name} · ${clOpen(c)?'daytime':'after-hours'} line<br>${clOpen(c)?CLINIC.day:CLINIC.night}<br><br>(Demo only. Nothing is really dialed.)</div><div class="sp"></div><button class="btno" data-go="fever-call">End</button>`));
+/* pills & treatment */
+S('pill-notif',()=>lock('8:00',notif('Morning pills','Time for your anti-nausea pill.',[['Taken','pill-logged','data-set="pillres=taken"'],['In 30 min','pill-snooze'],['Skip','pill-logged','data-set="pillres=skipped"']]),unlockBtn),{fresh:1});
+S('pill-snooze',()=>lock('8:00',notif('Okay','We’ll ask again at 8:30.',null)+`<div class="sm" style="text-align:center;margin-top:8px"><button class="btno" data-go="pill-notif" style="width:auto;display:inline-flex;padding:0 22px;min-height:44px;font-size:15px">Back</button></div>`));
+S('pill-logged',(c)=>{const sk=c.pillres==='skipped';return lock('8:30',notif(sk?'Marked as skipped':'Saved',sk?'Morning pill not taken.':'Pill taken at '+clock(BASE.pill-offOf(c,'pill'))+'.',sk?[['Undo','pill-notif']]:[['Undo','pill-notif'],['Change time','edit-time','data-set="back=pill-logged;what=pill"']])+notif('Treatment today?','Infusion scheduled for 10 am.',[['Had it','treat-logged','data-set="tres=had"'],['Moved','treat-logged','data-set="tres=moved"'],['Skipped','treat-logged','data-set="tres=skipped"']],{when:'8:30'}),unlockBtn)});
+S('edit-time',(c)=>{const w=c.what||'pill';const o=offOf(c,w);return app(`<div class="h1s">${w==='pill'?'When did you take it?':'When was your treatment?'}</div><div class="card" style="text-align:center"><div class="sm">Recorded as</div><div class="h1s" style="font-size:44px;margin:6px 0">${clock(BASE[w]-o)}</div><div class="sm">${o?o+' min earlier than first saved':'As first saved'}</div></div><div class="grid2"><button class="btno" data-do="off+">15 min earlier</button><button class="btno" data-do="off-">15 min later</button></div><div class="sp"></div><button class="btnp" data-go="${c.back}">Save changes</button><button class="btno" data-set="off=" data-go="${c.back}">Cancel</button>`)});
+S('treat-logged',(c)=>{const t=c.tres||'had';const sk=c.pillres==='skipped';const txt=t==='had'?'Treatment at '+clock(BASE.treatment-offOf(c,'treatment'))+'.':t==='moved'?'Marked as moved to another day.':'Marked as skipped.';return lock('10:40',notif(sk?'Marked as skipped':'Saved',sk?'Morning pill not taken.':'Pill taken at '+clock(BASE.pill-offOf(c,'pill'))+'.',null)+notif(t==='had'?'Saved':'Marked',txt,t==='had'?[['Undo','pill-logged'],['Change time','edit-time','data-set="back=treat-logged;what=treatment"']]:[['Undo','pill-logged']]),unlockBtn)});
+S('extra-pick',()=>app(`<div class="h1s">Took something?</div>${['Pain relief','Anti-nausea','Fever reducer','Something else'].map(k=>`<button class="opt" data-set="kind=${k};m=0;cnt=" data-go="extra-count">${k}${k==='Fever reducer'?'<small>Good to log</small>':''}</button>`).join('')}<div class="sp"></div><button class="btno" data-go="cam">📷 &nbsp;Scan a bottle instead</button><button class="btno" data-go="home" style="border-color:var(--line);color:var(--mute)">Cancel</button>`));
+S('extra-count',countScr(c=>'How many '+(c.kind||'doses')+'?','extra-pick','extra-done'));
+S('extra-done',(c)=>app(`<div class="sp"></div><div class="h1s" style="text-align:center">Saved.</div><div class="sm" style="text-align:center">${c.cnt||1} × ${c.kind||'dose'} · ${whenTxt(+c.m||0).toLowerCase()}</div><div class="sp"></div><div class="snack"><span>Entry added to your days.</span><button data-go="extra-count">Undo</button></div><button class="btnp" data-go="home">Home</button>`));
+/* your days */
+const DAYS=[['Mon','',[3,3],2,0,[['8:05 am','Good · pills taken'],['6:10 pm','Good · pills taken']]],
+ ['Tue','Treatment day',[3,3],2,0,[['8:10 am','Good'],['10:00 am','Treatment: had it'],['7:50 pm','Okay, a little tired']]],
+ ['Wed','Day 1 after treatment',[3,2],2,0,[['8:30 am','Okay · fatigue medium'],['6:00 pm','Okay · pills taken']]],
+ ['Thu','Day 2 after treatment',[1,1],1,1,[['8:00 am','Pills taken'],['8:50 am','Bad · fever 101.2, chills'],['9:15 am','Called the clinic'],['8:00 pm','Evening pills not logged'],['Note','“Couldn’t finish dinner.”']]],
+ ['Fri','Day 3 after treatment',[3,3],2,0,[['8:40 am','Good'],['6:20 pm','Good · pills taken']]]];
+S('days-week',(c)=>{const d=c.day==null?3:c.day;const D=DAYS[d];
+return app(`<div class="h1s">This week</div>
+<div class="wk"><span></span>${DAYS.map((x,k)=>`<span class="dh ${k===d?'sel':''}" data-do="day" data-day="${k}">${x[0]}</span>`).join('')}
+<span class="rl">Feeling</span>${DAYS.map((x,k)=>`<div class="dcol ${k===d?'sel':''}" data-do="day" data-day="${k}"><i class="dt l${x[2][0]}" style="margin-bottom:5px"></i><i class="dt l${x[2][1]}"></i></div>`).join('')}
+<span class="rl">Fever</span>${DAYS.map((x,k)=>`<div class="fvb">${k===3?'<u style="height:30px"></u>':''}</div>`).join('')}
+<span class="rl">Treat.</span>${DAYS.map((x,k)=>`<span class="tri">${k===1?'▲':''}</span>`).join('')}
+<span class="rl">Pills</span>${DAYS.map((x,k)=>`<span class="pd"><b></b>${k===3?'<b class="m"></b>':'<b></b>'}</span>`).join('')}</div>
+<div class="card" style="padding:12px 16px"><div class="row"><b style="font-family:var(--serif);font-size:21px">${['Monday','Tuesday','Wednesday','Thursday','Friday'][d]}</b><span class="sp"></span>${D[1]?`<span class="pill ${d===3?'c':''}">${D[1]}</span>`:''}</div>${D[5].map(e=>`<div class="evt"><b>${e[0]}</b><span>${e[1]}</span></div>`).join('')}</div>
+<div class="grid2"><button class="btno" data-go="days-pat" style="font-size:15.5px">What I’ve noticed</button><button class="btno" data-go="share-sheet" style="font-size:15.5px">Show my doctor</button></div>`,'days')});
+S('days-pat',()=>app(`<div class="h1s">What I’ve noticed</div>
+<div class="card"><b style="font-size:18px">Fever on day 2 after treatment</b><div class="sm" style="margin-top:4px">3 of your last 4 treatments.</div></div>
+<div class="card"><b style="font-size:18px">Nausea starts about 6 hours after evening pills</b><div class="sm" style="margin-top:4px">Seen on 5 of 7 evenings this week.</div></div>
+<div class="card"><b style="font-size:18px">Mornings are harder than evenings</b></div>
+<div class="sp"></div><div class="sm" style="text-align:center">Things seen in your entries. Not a diagnosis, and not advice.</div><button class="btno" data-go="days-week">Back</button>`));
+S('share-sheet',()=>app(`<div class="h1s">Show my doctor</div><div class="sm">A summary of the last 2 weeks, sent to Riverside Oncology.</div>
+<div class="card" style="padding:6px 18px">${[['Check-in answers',1],['Treatments and pills',1],['Notes I added',1],['Private journal',0]].map(t=>`<div class="row" style="padding:13px 0;border-top:1px solid var(--line)"><div class="sp" style="font-size:17px;font-weight:700">${t[0]}</div><div class="tog ${t[1]?'on':''}" data-do="tog"></div></div>`).join('')}</div>
+<div class="sp"></div><button class="btnp" data-go="share-sent">Send summary</button><button class="btno" data-go="days-week" style="border-color:var(--line);color:var(--mute)">Cancel</button>`));
+S('share-sent',()=>app(`<div class="sp"></div><div class="h1s" style="text-align:center">Sent.</div><div class="sm" style="text-align:center">Riverside Oncology has your summary.</div><div class="sp"></div><button class="btno" data-go="days-week">Back to my days</button>`));
+/* care team number */
+S('cl-start',()=>app(`<div class="h1s">Add your care team’s number</div><div class="sm">So we can show the right one the moment you need it.</div><div class="sp"></div>
+<button class="tile" data-go="cl-find"><b>Find my clinic</b><span>If your doctor uses HowNow, their numbers fill in for you</span></button>
+<button class="tile" data-go="cl-scan"><b>📷 &nbsp;Scan their card</b><span>Or type a number they gave you</span></button>
+<button class="btno" data-set="cl=skip" data-go="cl-skip" style="border-color:var(--line);color:var(--mute);margin-top:6px">Skip for now</button>`));
+S('cl-find',()=>app(`<div class="h1s">Find your clinic</div><div class="card" style="padding:12px 16px;color:var(--mute)">Riverside…</div><button class="tile" data-go="cl-found"><b>Riverside Oncology</b><span>Dr. Lee’s team · on HowNow</span></button><button class="tile" data-go="cl-scan"><b>Not listed</b><span>Scan a card or type a number instead</span></button><div class="sp"></div><button class="btno" data-go="cl-start">Back</button>`));
+S('cl-found',()=>app(`<div class="h1s">Riverside Oncology</div><div class="sm">These numbers come from your clinic.</div><div class="card" style="padding:4px 18px"><div class="fld"><span>Daytime</span><b>${CLINIC.day}</b></div><div class="fld"><span>After hours</span><b>${CLINIC.night}</b></div></div><div class="sp"></div><button class="btnp" data-set="cl=use" data-go="cl-done">Use these numbers</button><button class="btno" data-go="cl-find">Back</button>`));
+S('cl-scan',()=>app(`<div class="h1s">Point at the card</div><div class="cam"><div class="fr" style="width:230px;height:150px"><div class="cardimg">Riverside Oncology<br>Dr. Lee’s team<br><span>Daytime (801) 555-0142<br>After hours (801) 555-0177</span></div></div><button class="shut" data-go="cl-read" aria-label="Take photo"></button></div><button class="btno" data-go="cl-type">Type a number instead</button>`));
+S('cl-read',()=>app(`<div class="cam" style="background:#2A332F"><div class="flash"></div><div style="color:#fff;text-align:center"><div class="spin" style="border-color:#4a5651;border-top-color:#fff;margin-bottom:16px"></div>Reading the card…</div></div>`),{enter:()=>{const t=setTimeout(()=>A.go('cl-confirm'),1500);return()=>clearTimeout(t)}});
+S('cl-confirm',()=>app(`<div class="h1s">Do these match the card?</div><div class="card" style="padding:4px 18px"><div class="fld"><span>Clinic</span><b>${CLINIC.name}</b></div><div class="fld"><span>Daytime</span><b>${CLINIC.day}</b></div><div class="fld"><span>After hours</span><b>${CLINIC.night}</b></div></div><div class="sm">Check the digits. A wrong number matters most when you need it.</div><div class="sp"></div><button class="btnp" data-set="cl=use" data-go="cl-done">Yes, save these</button><button class="btno" data-go="cl-type">Fix</button>`));
+S('cl-type',()=>app(`<div class="h1s">Type the numbers</div><input class="inp" id="cl-n" placeholder="Clinic name" value="${CLINIC.name}"><input class="inp" id="cl-d" placeholder="Daytime number" value="${CLINIC.day}" inputmode="tel"><input class="inp" id="cl-a" placeholder="After-hours number" value="${CLINIC.night}" inputmode="tel"><div class="sm">The after-hours number is the one for nights and weekends.</div><div class="sp"></div><button class="btnp" data-do="cl-type-save">Save numbers</button><button class="btno" data-go="cl-start">Cancel</button>`));
+S('cl-done',(c)=>app(`<div class="h1s">Saved.</div><div class="sm">When you need to call, we’ll show the right one for the time of day.</div><div class="card" style="padding:4px 18px"><div class="fld"><span>${CLINIC.name}</span><b></b></div><div class="fld"><span>Daytime<br>${CLINIC.hours}</span><b>${CLINIC.day}</b></div><div class="fld"><span>After hours<br>Nights and weekends</span><b>${CLINIC.night}</b></div></div><div class="sp"></div>${c.from==='fever'?`<button class="btnp" data-go="fever-call">Back to my fever check-in</button>`:`<button class="btnp" data-go="home">Done</button><button class="btno" data-go="cl-start">Change</button>`}`));
+S('cl-skip',()=>app(`<div class="h1s">No problem.</div><div class="card"><div style="font-size:17px;line-height:1.4">If you ever have a fever or feel very unwell, we’ll tell you to call your care team or the hospital’s main line. In an emergency, call 911.</div></div><div class="sm">You can add a number any time in Care team.</div><div class="sp"></div><button class="btnp" data-go="cl-start">Add it now</button><button class="btno" data-go="home">Home</button>`));
+/* bottle */
+S('cam',()=>app(`<div class="h1s">Point at the label</div><div class="cam"><div class="fr"><div class="btl">Ondansetron<br>4 mg<br>tablets<br><span style="font-weight:400;font-size:10.5px;margin-top:6px">Take 1 every 8 hours as needed</span></div></div><button class="shut" data-go="cam-read" aria-label="Take photo"></button></div><div class="sm" style="text-align:center">Works with any bottle or box.</div><button class="btno" data-go="home" style="border-color:var(--line);color:var(--mute)">Cancel</button>`));
+S('cam-read',()=>app(`<div class="cam" style="background:#2A332F"><div class="flash"></div><div style="color:#fff;text-align:center"><div class="spin" style="border-color:#4a5651;border-top-color:#fff;margin-bottom:16px"></div>Reading the label…</div></div>`),{enter:()=>{const t=setTimeout(()=>A.go('bottle-confirm'),1500);return()=>clearTimeout(t)}});
+S('bottle-confirm',()=>app(`<div class="h1s">Is this right?</div><div class="card" style="padding:4px 18px"><div class="fld"><span>Medicine</span><b>Ondansetron</b></div><div class="fld"><span>Strength</span><b>4 mg tablet</b></div><div class="fld"><span>Directions</span><b>1 every 8 hours if needed</b></div></div><div class="sm">Only these three things are kept. Not your name or prescription number.</div><div class="sp"></div><button class="btnp" data-go="bottle-count">Yes, that’s it</button><button class="btno" data-go="cam">Fix</button>`));
+S('bottle-count',countScr(c=>'How many did you take?','bottle-confirm','bottle-done','Or say “two”.'));
+S('bottle-done',(c)=>app(`<div class="h1s">Saved.</div><div class="sm">Next time it’s one tap. Your medicines:</div><button class="tile new" data-set="kind=Ondansetron 4 mg;m=0;cnt=" data-go="bottle-count"><b>Ondansetron 4 mg</b><span>${c.cnt||1} just now · tap to log another</span></button><button class="tile" data-set="kind=Acetaminophen 500 mg;m=0;cnt=" data-go="bottle-count"><b>Acetaminophen 500 mg</b><span>Last taken yesterday</span></button><button class="tile" data-go="cam" style="border-style:dashed"><b style="color:var(--pine)">📷 &nbsp;Add another bottle</b></button><div class="sp"></div><div class="snack"><span>Dose added to your days.</span><button data-go="bottle-count">Undo</button></div><button class="btnp" data-go="home">Home</button>`));
+/* sharing */
+S('care-team',(c)=>{const p=c.paused;return app(`<div><div class="sm">Care team</div><div class="h1s">Riverside Oncology</div></div><div class="row"><span class="pill ${p?'s':''}">${p?'Sharing paused':'Sharing on'}</span><span class="sm">Since Nov 4</span></div>
+<div class="card" style="padding:4px 18px;${p?'opacity:.5;pointer-events:none':''}"><div class="sm" style="padding-top:12px">They can see</div>${[['Check-in answers','Feeling, nausea, fatigue, pain',1],['Treatments and pills','Times and doses',1],['Notes you add','Your own words',1],['Private journal','Never shared',0]].map(t=>`<div class="row" style="padding:12px 0;border-top:1px solid var(--line)"><div class="sp"><b style="font-size:17px">${t[0]}</b><div class="sm">${t[1]}</div></div><div class="tog ${t[2]?'on':''}" data-do="tog"></div></div>`).join('')}</div>
+<div class="card"><div class="sm" style="margin-bottom:6px">Who looked</div><div class="row"><div class="sp">Nurse Kim</div><span class="sm">Today, 8:42 am</span></div><div class="row" style="margin-top:6px"><div class="sp">Dr. Lee</div><span class="sm">Yesterday</span></div></div>
+<button class="tile" data-go="cl-start"><b>Phone numbers</b><span>${CLINIC.name} · ${CLINIC.day}</span></button>
+<div class="sp"></div>${p?`<div class="snack"><span>Sharing paused.</span><button data-do="pause">Undo</button></div>`:`<button class="btno" data-do="pause" style="border-color:var(--clay);color:var(--clay)">Pause sharing</button>`}`,'team')});
+
+/* ---------- engine ---------- */
+class App{
+ constructor(el){this.el=el;this.ctx={};this.cur=null;this.cleanup=null;
+  el.addEventListener('click',e=>this.click(e));
+  document.getElementById('homebar').addEventListener('click',e=>{e.stopPropagation();this.go('home')});
+  this.go('home')}
+ go(name){if(this.cleanup){this.cleanup();this.cleanup=null}
+  const s=SC[name];if(!s)return;
+  if(s.fresh){RESET.forEach(k=>delete this.ctx[k])}
+  this.cur=name;
+  const old=this.el.querySelector('.pscreen');if(old)old.remove();
+  const d=document.createElement('div');d.className='pscreen';d.innerHTML=s.r(this.ctx);this.el.prepend(d);
+  if(s.enter)this.cleanup=s.enter(d)}
+ rerender(){const sc=this.el.querySelector('.pbody,.lock');const y=sc?sc.scrollTop:0;const keep=this.cleanup;this.cleanup=null;const s=SC[this.cur];const old=this.el.querySelector('.pscreen');const d=document.createElement('div');d.className='pscreen';d.style.animation='none';d.innerHTML=s.r(this.ctx);old.replaceWith(d);const sc2=d.querySelector('.pbody,.lock');if(sc2)sc2.scrollTop=y;this.cleanup=keep}
+ click(e){
+  const d=e.target.closest('[data-do]');
+  if(d){const a=d.dataset.do,c=this.ctx;
+   if(a==='tog'){d.classList.toggle('on');return}
+   if(a==='inc')c.n=Math.min(4,(c.n||1)+1);
+   if(a==='dec')c.n=Math.max(1,(c.n||1)-1);
+   if(a==='use')c.n=2;
+   if(a==='day')c.day=+d.dataset.day;
+   if(a==='cnt')c.cnt=+d.dataset.n;
+   if(a==='m+')c.m=(+c.m||0)+15;
+   if(a==='m-')c.m=Math.max(0,(+c.m||0)-15);
+   if(a==='off+'){c.off=c.off||{};c.off[c.what]=offOf(c,c.what)+15}
+   if(a==='off-'){c.off=c.off||{};c.off[c.what]=Math.max(0,offOf(c,c.what)-15)}
+   if(a==='temp')c.temp=d.dataset.t;
+   if(a==='fw'){c.fw=c.fw||{};c.fw[d.dataset.g]=d.dataset.v}
+   if(a==='fday')c.fday=((c.fday||0)+1)%3;
+   if(a==='cl-type-save'){const g=i=>(this.el.querySelector('#'+i)||{}).value||'';CLINIC.name=g('cl-n').trim()||CLINIC.name;CLINIC.day=g('cl-d').trim()||CLINIC.day;CLINIC.night=g('cl-a').trim()||CLINIC.night;CLINIC.set=true;this.go('cl-done');return}
+   if(a==='pill')c.pills=d.dataset.v;
+   if(a==='feel')c.feel=d.dataset.v;
+   if(a==='note-save'){const ta=this.el.querySelector('textarea');c.note=ta?ta.value.trim():'';this.go('bad-review');return}
+   if(a==='msel'){c.sel=c.sel||[];const k=d.dataset.sym,i=c.sel.indexOf(k);i<0?c.sel.push(k):c.sel.splice(i,1)}
+   if(a==='msel-next'){const sel=c.sel||[];if(!sel.length)return;this.go(sel.includes('fever')?'fever-temp':'rate');return}
+   if(a==='sev'){c.sev=c.sev||{};c.sev[d.dataset.sym]=d.dataset.lvl}
+   if(a==='pause')c.paused=!c.paused;
+   this.rerender();return}
+  const g=e.target.closest('[data-go]');
+  if(g){if(g.dataset.set){g.dataset.set.split(';').forEach(p=>{const i=p.indexOf('='),k=p.slice(0,i),v=p.slice(i+1);if(k==='cl')CLINIC.set=(v==='use');else this.ctx[k]=k==='sel'?(v?v.split(','):[]):k==='off'?{}:k==='cnt'?0:v})}this.go(g.dataset.go)}}
+}
+const A=new App(document.getElementById('app'));
+</script>
+</body>
+</html>
